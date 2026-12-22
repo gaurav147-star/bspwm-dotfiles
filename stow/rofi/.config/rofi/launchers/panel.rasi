@@ -1,0 +1,10 @@
+@import "base.rasi"
+window { width: 380px; height: 100%; location: west; anchor: west; border: 0 2px 0 0; }
+mainbox { padding: 16px; spacing: 14px; children: [ inputbar, listview, mode-switcher ]; }
+listview { columns: 1; spacing: 4px; }
+element { padding: 9px 10px; spacing: 12px; border-radius: 8px; }
+element-icon { size: 26px; }
+element-text { vertical-align: 0.5; }
+mode-switcher { spacing: 6px; }
+button { padding: 8px; border-radius: 8px; background-color: @c-surface0; }
+button selected { background-color: @c-accent; text-color: @c-crust; }

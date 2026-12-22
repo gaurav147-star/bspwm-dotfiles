@@ -1,0 +1,25 @@
+@import "colors.rasi"
+configuration { font: "JetBrainsMono Nerd Font 11"; show-icons: true; icon-theme: "Papirus-Dark"; }
+* { background-color: transparent; text-color: @c-text; }
+window { width: 600px; background-color: @c-base; border: 2px; border-color: @c-accent; border-radius: 8px; }
+mainbox { padding: 12px; spacing: 10px; }
+inputbar { background-color: @c-surface0; border-radius: 6px; padding: 8px; spacing: 8px; children: [ prompt, entry ]; }
+prompt { text-color: @c-accent; }
+listview { lines: 8; scrollbar: false; spacing: 4px; }
+element { padding: 6px; border-radius: 6px; spacing: 8px; }
+element selected { background-color: @c-accent; }
+element-text { text-color: inherit; }
+element-text selected { text-color: @c-crust; }
+element-icon { size: 20px; }
+
+/* override every row state, or rofi's built-in light colours show through */
+* { font: "JetBrainsMono Nerd Font 11"; }
+element normal.normal, element alternate.normal,
+element normal.active, element alternate.active,
+element normal.urgent, element alternate.urgent { background-color: transparent; text-color: @c-text; }
+element normal.active, element alternate.active { text-color: @c-green; }
+element selected.normal, element selected.active, element selected.urgent { background-color: @c-accent; text-color: @c-crust; }
+element-text, element-icon { background-color: transparent; text-color: inherit; }
+button normal { text-color: @c-text; }
+entry { placeholder-color: @c-overlay; }
+textbox { text-color: @c-text; }

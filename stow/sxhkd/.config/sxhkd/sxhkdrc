@@ -1,0 +1,94 @@
+# apps
+super + Return
+    kitty
+super + d
+    ~/.config/rofi/scripts/apps.sh
+super + b
+    google-chrome-stable
+super + e
+    thunar
+super + c
+    ~/.config/rofi/scripts/clipboard.sh
+super + Escape
+    ~/.local/bin/lock
+
+# session
+super + shift + r
+    pkill -USR1 -x sxhkd; bspc wm -r
+super + shift + e
+    bspc quit
+
+# window state
+super + q
+    bspc node -c
+super + f
+    bspc node -t "~fullscreen"
+super + v
+    bspc node -t "~floating"
+super + t
+    bspc node -t tiled
+super + m
+    bspc desktop -l next
+
+# focus / move windows (arrows or hjkl)
+super + {_,shift + }{Left,Down,Up,Right}
+    bspc node -{f,s} {west,south,north,east}
+super + {_,shift + }{h,j,k,l}
+    bspc node -{f,s} {west,south,north,east}
+
+# resize
+super + ctrl + {Left,Down,Up,Right}
+    bspc node -z {left -40 0,bottom 0 40,top 0 -40,right 40 0} || \
+    bspc node -z {right -40 0,top 0 40,bottom 0 -40,left 40 0}
+
+# gaps on the current workspace
+super + {minus,equal}
+    bspc config -d focused window_gap $(($(bspc config -d focused window_gap) {-,+} 2))
+
+# workspaces (0 = 10)
+super + {_,shift + }{1-9,0}
+    bspc {desktop -f,node -d} '{1-9,10}'
+super + Tab
+    bspc desktop -f last
+
+# monitors: focus / send window
+super + {_,shift + }{comma,period}
+    bspc {monitor -f,node -m} {prev,next}
+
+# screenshots to clipboard (region / full screen)
+Print
+    maim -s | xclip -selection clipboard -t image/png
+super + Print
+    maim | xclip -selection clipboard -t image/png
+
+# volume, brightness, media
+XF86Audio{RaiseVolume,LowerVolume}
+    wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 5%{+,-}
+XF86AudioMute
+    wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle
+XF86MonBrightness{Up,Down}
+    brightnessctl set 5%{+,-}
+XF86Audio{Play,Next,Prev}
+    playerctl {play-pause,next,previous}
+
+# compositor on / off
+super + shift + p
+    pkill -x picom || picom
+
+# dashboard / control centre
+super + a
+    ~/.config/eww/scripts/toggle.sh
+
+# rofi menus
+super + x
+    ~/.config/rofi/scripts/power.sh
+super + ctrl + c
+    ~/.config/rofi/scripts/clipboard.sh clear
+super + shift + c
+    ~/.config/rofi/scripts/calc.py
+super + w
+    ~/.config/rofi/scripts/wallpaper.sh
+
+# theme switcher
+super + shift + w
+    ~/.config/theme/theme.py menu

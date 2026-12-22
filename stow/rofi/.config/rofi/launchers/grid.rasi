@@ -1,0 +1,7 @@
+@import "base.rasi"
+window { width: 900px; border-radius: 16px; }
+mainbox { padding: 20px; spacing: 18px; children: [ inputbar, listview ]; }
+listview { columns: 5; lines: 3; fixed-columns: true; spacing: 10px; flow: horizontal; }
+element { orientation: vertical; padding: 16px 8px; spacing: 10px; border-radius: 12px; }
+element-icon { size: 64px; horizontal-align: 0.5; }
+element-text { horizontal-align: 0.5; }

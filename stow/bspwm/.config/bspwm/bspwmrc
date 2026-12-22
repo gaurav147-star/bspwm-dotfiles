@@ -1,0 +1,65 @@
+#!/bin/sh
+# Workspaces: 1-5 on the external monitor, 6-10 on the laptop.
+# With only one monitor, it gets all ten. After (un)plugging: super + shift + r
+EXT=HDMI-0
+INT=DP-2
+bspc config remove_disabled_monitors true
+bspc config remove_unplugged_monitors true
+connected() { xrandr --query | grep -q "^$1 connected"; }
+if connected $EXT && connected $INT; then
+    xrandr --output $EXT --primary
+    bspc monitor $EXT -d 1 2 3 4 5
+    bspc monitor $INT -d 6 7 8 9 10
+    bspc wm -O $EXT $INT
+else
+    bspc monitor -d 1 2 3 4 5 6 7 8 9 10
+fi
+
+# Gaps and borders
+bspc config window_gap 8
+bspc config border_width 2
+. "$HOME/.config/theme/colors.sh"
+bspc config focused_border_color "$BORDER_FOCUS"
+bspc config normal_border_color "$BORDER_NORMAL"
+bspc config presel_feedback_color "$BORDER_FOCUS"
+bspc config borderless_monocle true
+bspc config gapless_monocle true
+
+# Behaviour
+bspc config split_ratio 0.5
+bspc config focus_follows_pointer true
+bspc config pointer_modifier mod4
+bspc config pointer_action1 move
+bspc config pointer_action3 resize_corner
+
+# Dialog-like apps float
+bspc rule -r '*'
+for app in pavucontrol Pavucontrol Blueman-manager Nm-connection-editor; do
+    bspc rule -a "$app" state=floating center=true
+done
+
+# Look
+xrdb -merge "$HOME/.Xresources"
+xsetroot -cursor_name left_ptr
+xset s 300
+feh --no-fehbg --bg-fill "$HOME/.local/share/backgrounds/current"
+
+# Startup applications
+pgrep -x sxhkd >/dev/null || sxhkd &
+
+# one bar per monitor, primary first so it gets the tray
+pkill -x polybar
+while pgrep -x polybar >/dev/null; do sleep 0.2; done
+for m in $(polybar --list-monitors | awk -F: '/primary/{print $1}') $(polybar --list-monitors | awk -F: '!/primary/{print $1}'); do
+    MONITOR=$m polybar main &
+    sleep 1   # let the primary bar claim the tray first
+done
+
+pgrep -x dunst >/dev/null || dunst &
+pgrep -x xss-lock >/dev/null || xss-lock -l -- "$HOME/.local/bin/lock" -n &
+pgrep -x nm-applet >/dev/null || nm-applet &
+pgrep -f blueman-applet >/dev/null || blueman-applet &
+pgrep -x xfce4-power-man >/dev/null || xfce4-power-manager &
+pgrep -f polkit-gnome-authentication >/dev/null || /usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1 &
+pgrep -x clipmenud >/dev/null || CM_SELECTIONS=clipboard clipmenud &
+pgrep -x picom >/dev/null || picom &

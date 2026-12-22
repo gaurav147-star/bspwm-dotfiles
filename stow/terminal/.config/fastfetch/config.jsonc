@@ -1,0 +1,6 @@
+{
+  "logo": { "type": "small", "color": { "1": "magenta", "2": "blue", "3": "magenta" } },
+  "display": { "color": { "keys": "magenta", "title": "magenta" }, "separator": "  " },
+  "modules": ["title", "separator", "os", "kernel", "uptime", "packages", "shell", "wm",
+              "terminal", "cpu", "gpu", "memory", "disk", "battery", "break", "colors"]
+}

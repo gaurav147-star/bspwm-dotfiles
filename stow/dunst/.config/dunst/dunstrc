@@ -1,0 +1,20 @@
+[global]
+    icon_theme = "Papirus-Dark"
+    enable_recursive_icon_lookup = true
+    font = JetBrainsMono Nerd Font 10
+    origin = top-right
+    offset = (10, 36)
+    frame_width = 2
+    frame_color = "#cba6f7"
+    corner_radius = 4
+
+[urgency_low]
+    background = "#1e1e2e"
+    foreground = "#cdd6f4"
+[urgency_normal]
+    background = "#1e1e2e"
+    foreground = "#cdd6f4"
+[urgency_critical]
+    background = "#1e1e2e"
+    foreground = "#cdd6f4"
+    frame_color = "#f38ba8"

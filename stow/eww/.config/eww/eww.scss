@@ -1,0 +1,22 @@
+@import "colors";
+
+* { all: unset; font-family: "JetBrainsMono Nerd Font"; font-size: 13px; }
+.dash { background: $base; color: $text; border: 2px solid $mauve; border-radius: 8px; padding: 16px; }
+.clock { font-size: 40px; font-weight: bold; color: $mauve; }
+.sub { color: $sub; }
+.card { background: $crust; border-radius: 8px; padding: 12px; }
+.tile { background: $surface; border-radius: 6px; padding: 8px; }
+.tile:hover { background: $surface1; }
+.tile.on { background: $mauve; }
+.tile.on label { color: $crust; }
+.tile.danger { background: $red; }
+.tile.danger label { color: $crust; }
+.close { color: $sub; padding: 0 6px; }
+.close:hover { color: $red; }
+.key { min-width: 56px; }
+.num { min-width: 40px; }
+scale trough { background: $surface; border-radius: 6px; min-height: 8px; min-width: 180px; }
+scale highlight { background: $mauve; border-radius: 6px; }
+scale slider { background: $text; border-radius: 50%; min-width: 14px; min-height: 14px; margin: -3px 0; }
+progressbar trough { background: $surface; border-radius: 6px; min-height: 8px; min-width: 180px; }
+progressbar progress { background: $mauve; border-radius: 6px; min-height: 8px; }

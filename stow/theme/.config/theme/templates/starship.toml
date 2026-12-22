@@ -1,0 +1,27 @@
+palette = "mocha"
+format = "$directory$git_branch$git_status$python$nodejs$rust$cmd_duration$line_break$character"
+add_newline = true
+
+[directory]
+style = "bold mauve"
+truncation_length = 4
+
+[git_branch]
+style = "pink"
+[git_status]
+style = "red"
+[cmd_duration]
+min_time = 2000
+style = "yellow"
+format = "took [$duration]($style) "
+[character]
+success_symbol = "[❯](bold mauve)"
+error_symbol = "[❯](bold red)"
+
+[palettes.mocha]
+mauve = "#cba6f7"
+pink = "#f5c2e7"
+red = "#f38ba8"
+yellow = "#f9e2af"
+green = "#a6e3a1"
+blue = "#89b4fa"

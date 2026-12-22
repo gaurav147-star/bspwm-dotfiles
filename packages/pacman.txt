@@ -1,0 +1,76 @@
+# window manager, bar, launcher, compositor
+bspwm
+sxhkd
+polybar
+rofi
+dunst
+picom
+feh
+i3lock
+xss-lock
+# X11
+xorg-server
+xorg-xrandr
+xorg-xrdb
+xorg-xset
+xorg-xsetroot
+# login screen
+lightdm
+lightdm-slick-greeter
+# desktop apps
+kitty
+thunar
+gvfs
+tumbler
+file-roller
+ristretto
+mousepad
+parole
+# network, bluetooth, audio, power
+networkmanager
+network-manager-applet
+blueman
+bluez
+bluez-utils
+pipewire
+pipewire-pulse
+wireplumber
+pavucontrol
+playerctl
+brightnessctl
+xfce4-power-manager
+power-profiles-daemon
+polkit-gnome
+libnotify
+# screenshots and clipboard
+maim
+xclip
+clipmenu
+# shell and terminal tools
+zsh
+starship
+zsh-autosuggestions
+zsh-syntax-highlighting
+fastfetch
+btop
+cava
+fzf
+zoxide
+bat
+eza
+ripgrep
+fd
+vim
+# fonts and icons
+ttf-jetbrains-mono-nerd
+noto-fonts-emoji
+papirus-icon-theme
+# used by scripts and the installer
+git
+stow
+python
+jq
+graphicsmagick
+curl
+unzip
+xz

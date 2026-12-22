@@ -1,0 +1,83 @@
+(defpoll s :interval "2s"
+  :initial '{"volume":0,"muted":false,"bright":0,"wifi":false,"ssid":"","bt":false,"dnd":false,"comp":false,"profile":"","gpu":"","track":"","uptime":""}'
+  `scripts/ctl.sh status`)
+(defpoll clock :interval "5s" `date +%H:%M`)
+(defpoll day :interval "60s" `date '+%A, %d %B'`)
+(defvar confirm "")
+
+(defwidget toggle [name on action]
+  (button :class {on ? "tile on" : "tile"} :onclick "scripts/ctl.sh ${action}" name))
+
+(defwidget slider [name value action]
+  (box :class "row" :space-evenly false :spacing 10
+    (label :class "key" :xalign 0 :text name)
+    (scale :hexpand true :min 0 :max 101 :value value :onchange "scripts/ctl.sh ${action} {}")
+    (label :class "num" :xalign 1 :text "${value}%")))
+
+(defwidget meter [name value text]
+  (box :class "row" :space-evenly false :spacing 10
+    (label :class "key" :xalign 0 :text name)
+    (progress :hexpand true :valign "center" :value value)
+    (label :class "num" :xalign 1 :text text)))
+
+(defwidget profile [name id]
+  (button :class {s.profile == id ? "tile on" : "tile"} :onclick "scripts/ctl.sh profile ${id}" name))
+
+;; first click arms the button, second click runs it
+(defwidget session [name id cmd]
+  (button :class {confirm == id ? "tile danger" : "tile"}
+          :onclick {confirm == id ? cmd : "eww update confirm=${id}"}
+    {confirm == id ? "Confirm?" : name}))
+
+(defwidget dashboard []
+  (box :class "dash" :orientation "v" :space-evenly false :spacing 12
+    (box :space-evenly false
+      (box :orientation "v" :hexpand true :space-evenly false
+        (label :class "clock" :xalign 0 :text clock)
+        (label :class "sub" :xalign 0 :text day)
+        (label :class "sub" :xalign 0 :text {s.uptime}))
+      (button :class "close" :valign "start" :onclick "eww close dashboard" "✕"))
+
+    (box :class "card" :orientation "v" :spacing 8
+      (box :spacing 8
+        (toggle :name "Wi-Fi" :on {s.wifi} :action "wifi")
+        (toggle :name "Bluetooth" :on {s.bt} :action "bt")
+        (toggle :name "Mute" :on {s.muted} :action "mute"))
+      (box :spacing 8
+        (toggle :name "Do not disturb" :on {s.dnd} :action "dnd")
+        (toggle :name "Effects" :on {s.comp} :action "comp"))
+      (label :class "sub" :limit-width 40 :text {s.wifi ? s.ssid : "Wi-Fi off"}))
+
+    (box :class "card" :orientation "v" :spacing 8
+      (slider :name "Volume" :value {s.volume} :action "volume")
+      (slider :name "Screen" :value {s.bright} :action "bright"))
+
+    (box :class "card" :orientation "v" :spacing 8
+      (meter :name "CPU" :value {EWW_CPU.avg} :text "${round(EWW_CPU.avg, 0)}%")
+      (meter :name "RAM" :value {EWW_RAM.used_mem_perc} :text "${round(EWW_RAM.used_mem_perc, 0)}%")
+      (meter :name "Disk" :value {EWW_DISK["/"].used_perc} :text "${round(EWW_DISK['/'].used_perc, 0)}%")
+      (label :class "sub" :text "GPU  ${s.gpu}"))
+
+    (box :class "card" :orientation "v" :spacing 8
+      (label :class "sub" :limit-width 40 :text {s.track == "" ? "Nothing playing" : s.track})
+      (box :spacing 8
+        (button :class "tile" :onclick "playerctl previous" "Prev")
+        (button :class "tile" :onclick "playerctl play-pause" "Play / Pause")
+        (button :class "tile" :onclick "playerctl next" "Next")))
+
+    (box :spacing 8
+      (profile :name "Saver" :id "power-saver")
+      (profile :name "Balanced" :id "balanced")
+      (profile :name "Performance" :id "performance"))
+
+    (box :spacing 8
+      (session :name "Lock" :id "lock" :cmd "eww close dashboard; ~/.local/bin/lock")
+      (session :name "Log out" :id "logout" :cmd "bspc quit")
+      (session :name "Reboot" :id "reboot" :cmd "systemctl reboot")
+      (session :name "Shut down" :id "off" :cmd "systemctl poweroff"))))
+
+(defwindow dashboard
+  :geometry (geometry :x "8px" :y "34px" :width "380px" :anchor "top right")
+  :stacking "fg"
+  :wm-ignore true
+  (dashboard))

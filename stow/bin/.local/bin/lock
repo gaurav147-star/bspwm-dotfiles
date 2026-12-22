@@ -1,0 +1,3 @@
+#!/bin/sh
+. "$HOME/.config/theme/colors.sh"
+exec i3lock -c "$LOCK" "$@"

@@ -265,9 +265,14 @@ def configs():
     for rel, desc, reload in CONFIGS:
         f = Path(os.path.normpath(CFG / rel))
         if f.exists(): res.append(E("Configs", tilde(f), desc, f"vim {tilde(f)}", f, 1, f"To apply: {reload}"))
-    f = CFG / "bspwm/bspwmrc"
+    f = CFG / "bspwm/bspwmrc"; temporary = False
     for n, l in enumerate(read(f).splitlines(), 1):
         s = l.strip()
+        # settings that only apply while the showcase runs are not your settings
+        if l.startswith("if ") and "/showcase" in l: temporary = True
+        if temporary:
+            temporary = l != "fi"
+            continue
         if s.startswith("bspc config "):
             k, v = (s.split(None, 2)[2].split(None, 1) + [""])[:2]
             res.append(E("Configs", f"setting: {k}", f"bspwm setting, value {v}", f"bspc config {k} {v}", f, n))

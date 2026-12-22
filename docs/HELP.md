@@ -628,7 +628,6 @@ Menu: super + shift + b
 | `setting: pointer_modifier` | bspwm setting, value mod4 | `bspc config pointer_modifier mod4` | ~/.config/bspwm/bspwmrc:31 |
 | `setting: pointer_action1` | bspwm setting, value move | `bspc config pointer_action1 move` | ~/.config/bspwm/bspwmrc:32 |
 | `setting: pointer_action3` | bspwm setting, value resize_corner | `bspc config pointer_action3 resize_corner` | ~/.config/bspwm/bspwmrc:33 |
-| `setting: focus_follows_pointer` | bspwm setting, value false | `bspc config focus_follows_pointer false` | ~/.config/bspwm/bspwmrc:39 |
 | `startup: sxhkd` | Started with the desktop | `sxhkd` | ~/.config/bspwm/bspwmrc:55 |
 | `setting: top_padding` | bspwm setting, value 0 | `bspc config top_padding 0` | ~/.config/bspwm/bspwmrc:62 |
 | `setting: bottom_padding` | bspwm setting, value 0 | `bspc config bottom_padding 0` | ~/.config/bspwm/bspwmrc:63 |

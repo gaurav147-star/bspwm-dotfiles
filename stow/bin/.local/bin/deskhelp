@@ -1,0 +1,378 @@
+#!/usr/bin/env python3
+"""Searchable help for this desktop, built from the live configuration.
+
+usage: deskhelp               open the menu (super + slash)
+       deskhelp search WORD   print matching entries
+       deskhelp generate      rewrite the documentation file
+"""
+import html, importlib.machinery, importlib.util, itertools, os, re, shlex, shutil, subprocess, sys
+from pathlib import Path
+
+HOME = Path.home(); CFG = HOME / ".config"
+REPO = HOME / "dotfiles"
+DOC = REPO / "docs/HELP.md" if (REPO / "docs").is_dir() else HOME / ".local/share/deskhelp/HELP.md"
+
+def read(p):
+    try: return Path(p).read_text(errors="replace")
+    except OSError: return ""
+
+def tilde(p): return str(p).replace(str(HOME), "~", 1)
+
+def out(*cmd, **kw):
+    try:
+        return subprocess.run(cmd, capture_output=True, text=True, timeout=15,
+                              stdin=subprocess.DEVNULL, **kw).stdout
+    except (OSError, subprocess.SubprocessError): return ""
+
+def E(cat, name, desc, example="", file=None, line=1, extra=""):
+    return dict(cat=cat, name=name, desc=desc, example=example, file=file, line=line, extra=extra)
+
+# ---------------------------------------------------------------- keybindings
+# Descriptions are matched on the command, so a rebound key keeps the right text.
+# For a new binding, a "#: text" line directly above it sets the description.
+BIND = {
+ "kitty": "Open a terminal", "~/.config/rofi/scripts/apps.sh": "Launcher: apps, windows and files (Ctrl+Tab switches tab)",
+ "google-chrome-stable": "Open Chrome", "thunar": "Open the file manager",
+ "~/.config/rofi/scripts/clipboard.sh": "Clipboard history", "~/.local/bin/lock": "Lock the screen",
+ "pkill -USR1 -x sxhkd; bspc wm -r": "Reload shortcuts and window manager", "bspc quit": "Log out immediately (no confirmation)",
+ "bspc node -c": "Close the focused window", 'bspc node -t "~fullscreen"': "Toggle fullscreen",
+ 'bspc node -t "~floating"': "Toggle floating", "bspc node -t tiled": "Return the window to tiling",
+ "bspc desktop -l next": "Toggle monocle (one window fills the workspace)",
+ "bspc node -{f,s} {west,south,north,east}": "Focus the window in that direction (with shift: swap)",
+ "bspc config -d focused window_gap $(($(bspc config -d focused window_gap) {-,+} 2))": "Shrink or grow window gaps",
+ "bspc {desktop -f,node -d} '{1-9,10}'": "Go to a workspace (with shift: send the window there)",
+ "bspc desktop -f last": "Previous workspace", "bspc {monitor -f,node -m} {prev,next}": "Focus a monitor (with shift: send the window)",
+ "maim -s | xclip -selection clipboard -t image/png": "Screenshot a region to the clipboard",
+ "maim | xclip -selection clipboard -t image/png": "Screenshot all screens to the clipboard",
+ "wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 5%{+,-}": "Volume up or down", "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle": "Mute",
+ "brightnessctl set 5%{+,-}": "Brightness up or down", "playerctl {play-pause,next,previous}": "Media play, next, previous",
+ "pkill -x picom || picom": "Compositor effects on or off", "~/.config/eww/scripts/toggle.sh": "Dashboard / control centre",
+ "~/.config/rofi/scripts/power.sh": "Power menu", "~/.config/rofi/scripts/clipboard.sh clear": "Clear clipboard history",
+ "~/.config/rofi/scripts/calc.py": "Calculator", "~/.config/rofi/scripts/wallpaper.sh": "Choose a wallpaper",
+ "~/.config/theme/theme.py menu": "Switch colour theme", "~/.config/polybar/bar.sh": "Choose a Polybar design",
+ "~/.local/bin/deskhelp": "This help menu",
+}
+
+def braces(s):
+    """Expand sxhkd {a,b} and {1-9} groups; the groups advance together."""
+    parts = re.split(r"\{([^{}]*)\}", s)
+    groups = []
+    for g in parts[1::2]:
+        items = []
+        for x in g.split(","):
+            m = re.fullmatch(r"(\w)-(\w)", x.strip())
+            items += [chr(c) for c in range(ord(m[1]), ord(m[2]) + 1)] if m else ["" if x == "_" else x]
+        groups.append(items)
+    return parts[0::2], groups
+
+def variants(keys, cmd):
+    kt, kg = braces(keys); ct, cg = braces(cmd)
+    if not kg: return []
+    res = []
+    for idx in itertools.product(*(range(len(g)) for g in kg)):
+        k = "".join(t + (kg[i][idx[i]] if i < len(kg) else "") for i, t in enumerate(kt))
+        c = "".join(t + (cg[i][idx[i] % len(cg[i])] if i < len(cg) else "") for i, t in enumerate(ct)) if len(cg) == len(kg) else cmd
+        res.append((re.sub(r"(\+ )+", "+ ", k).strip(), c))
+    return res
+
+def keybindings():
+    f = CFG / "sxhkd/sxhkdrc"; lines = read(f).splitlines(); res = []; section = note = ""; i = 0
+    while i < len(lines):
+        l = lines[i]
+        if l.startswith("#:"): note = l[2:].strip()
+        elif l.startswith("#"): section = l.lstrip("# ").strip()
+        elif l.strip() and not l[0].isspace():
+            keys, start, cmd = l.strip(), i + 1, []
+            while i + 1 < len(lines) and lines[i + 1][:1].isspace() and lines[i + 1].strip():
+                i += 1; cmd.append(lines[i].strip().rstrip("\\").strip())
+            cmd = " ".join(cmd)
+            desc = note or BIND.get(cmd) or ("Resize the focused window" if "bspc node -z" in cmd
+                    else f"{section.capitalize() or 'Shortcut'}: {cmd}")
+            ex = variants(keys, cmd)
+            res.append(E("Keys", keys, desc, f"Press {ex[0][0] if ex else keys}", f, start,
+                         f"Runs: {cmd}" + "".join(f"\n  {k}  →  {c}" for k, c in ex)))
+            note = ""
+        i += 1
+    for k, d in (("super + left drag", "Move a window"), ("super + right drag", "Resize a window")):
+        if "pointer_modifier mod4" in read(CFG / "bspwm/bspwmrc"):
+            res.append(E("Keys", k, d, f"Hold super and {k.split('+ ')[1]}", CFG / "bspwm/bspwmrc"))
+    k = CFG / "kitty/kitty.conf"
+    what = {"--location=vsplit": "Split the terminal side by side", "--location=hsplit": "Split the terminal top and bottom",
+            "new_tab_with_cwd": "New tab in the same folder", "toggle_layout stack": "Zoom the current split"}
+    for n, l in enumerate(read(k).splitlines(), 1):
+        if l.startswith("map "):
+            _, key, action = l.split(None, 2)
+            res.append(E("Keys", f"kitty: {key}", next((v for a, v in what.items() if a in action), action),
+                         f"In kitty, press {key}", k, n, f"Action: {action}"))
+    z = HOME / ".zshrc"
+    if "fzf --zsh" in read(z) and shutil.which("fzf"):
+        for key, d in (("ctrl+r", "Search shell history"), ("ctrl+t", "Insert a file path"), ("alt+c", "Jump into a folder")):
+            res.append(E("Keys", f"zsh: {key}", d, f"In the terminal, press {key} and type part of the name", z))
+    return res
+
+# ---------------------------------------------------------------- shell
+ALIAS = {"ls": "List files with icons", "ll": "Detailed list, hidden files and git status", "la": "List including hidden files",
+ "tree": "Folder tree, three levels", "cat": "Show a file with syntax colours", "grep": "grep with colour",
+ "..": "Up one folder", "...": "Up two folders", "g": "git", "gs": "Short git status", "gd": "Show git changes",
+ "gl": "Last 20 commits as a graph", "top": "System monitor", "ff": "System summary", "update": "Upgrade the whole system",
+ "ports": "Show listening network ports"}
+ALIAS_EX = {"cat": "cat ~/.zshrc", "grep": "grep super ~/.config/sxhkd/sxhkdrc", "g": "g commit", "gd": "gd bspwmrc"}
+
+def shell():
+    z = HOME / ".zshrc"; lines = read(z).splitlines(); res = []
+    lineno = lambda pat: next((n for n, l in enumerate(lines, 1) if re.search(pat, l)), 1)
+    raw = out("zsh", "-ic", "print -r -- __A__; alias", start_new_session=True).split("__A__\n")[-1]
+    for l in raw.splitlines():
+        name, _, val = l.partition("=")
+        name = name.strip("'")
+        if name in ("run-help", "which-command") or not val: continue
+        try: val = " ".join(shlex.split(val))
+        except ValueError: pass
+        res.append(E("Aliases", name, ALIAS.get(name, f"Short for: {val}"), ALIAS_EX.get(name, name), z,
+                     lineno(rf"(alias|\s){re.escape(name)}="), f"Expands to: {val}"))
+    fex = {"mkcd": ("Make a folder and enter it", "mkcd ~/Projects/demo"), "rgf": ("Search inside files and open a match", "rgf window_gap")}
+    for n, l in enumerate(lines, 1):
+        m = re.match(r"([\w-]+)\(\)", l)
+        if m:
+            c = lines[n - 2].lstrip("# ") if n > 1 and lines[n - 2].startswith("#") else ""
+            d, ex = fex.get(m[1], (c or "Shell function", m[1]))
+            res.append(E("Aliases", m[1], d, ex, z, n, "Shell function"))
+    if shutil.which("zoxide") and "zoxide init" in read(z):
+        res.append(E("Aliases", "z", "Jump to a folder you have visited", "z polybar", z, lineno("zoxide init")))
+        res.append(E("Aliases", "zi", "Pick a visited folder from a list", "zi", z, lineno("zoxide init")))
+    return res
+
+# ---------------------------------------------------------------- tools
+USE = {"bat": "bat ~/.zshrc", "eza": "eza -lah", "ripgrep": "rg window_gap ~/.config", "fd": "fd ini ~/.config/polybar",
+ "fzf": "vim $(fzf)", "zoxide": "z Downloads", "btop": "btop", "cava": "cava", "fastfetch": "fastfetch", "maim": "maim -s shot.png",
+ "xclip": "echo hi | xclip -selection clipboard", "playerctl": "playerctl play-pause", "brightnessctl": "brightnessctl set 40%",
+ "pavucontrol": "pavucontrol", "git": "git -C ~/dotfiles status", "stow": "stow -d ~/dotfiles/stow -t ~ zsh", "jq": "jq . file.json",
+ "curl": "curl -I https://archlinux.org", "unzip": "unzip file.zip", "vim": "vim ~/.zshrc", "feh": "feh ~/Pictures",
+ "libnotify": "notify-send Hello 'from the desktop'", "bluez-utils": "bluetoothctl devices", "networkmanager": "nmcli device wifi list",
+ "wireplumber": "wpctl status", "power-profiles-daemon": "powerprofilesctl set balanced", "graphicsmagick": "gm convert in.png out.jpg",
+ "yay": "yay -Ss name", "pacman-contrib": "checkupdates", "bspwm": "bspc query -D --names", "rofi": "rofi -show drun",
+ "polybar": "~/.config/polybar/bar.sh", "dunst": "dunstctl history-pop", "picom": "pkill -x picom || picom",
+ "xorg-xrandr": "xrandr --query", "python": "python3 -c 'print(2**10)'", "eww": "eww open dashboard"}
+BINARY = {"ripgrep": "rg", "networkmanager": "nmcli", "libnotify": "notify-send", "bluez-utils": "bluetoothctl",
+          "wireplumber": "wpctl", "graphicsmagick": "gm", "xorg-xrandr": "xrandr", "google-chrome": "google-chrome-stable"}
+
+def tools():
+    res = []; names = set()
+    for block in out("pacman", "-Qei", env={**os.environ, "LC_ALL": "C"}).split("\n\n"):
+        info = dict((k.strip(), v.strip()) for k, _, v in (l.partition(" : ") for l in block.splitlines() if " : " in l))
+        n = info.get("Name")
+        if not n: continue
+        names.add(n)
+        exe = BINARY.get(n, n)
+        ex = USE.get(n) or (exe if shutil.which(exe) else f"pacman -Ql {n}")
+        res.append(E("Tools", n, info.get("Description", ""), ex, extra=f"Version {info.get('Version', '?')}"))
+    wanted = (read(REPO / "packages/pacman.txt") + read(REPO / "packages/aur.txt")).split("\n")
+    have = set(out("pacman", "-Qq").split())
+    for n in wanted:
+        n = n.strip()
+        if n and not n.startswith("#") and have and n not in have:
+            res.append(E("Tools", n, "NOT INSTALLED (listed in your dotfiles packages)", f"sudo pacman -S {n}", REPO / "packages/pacman.txt"))
+    for p in sorted((HOME / ".local/bin").glob("*")):
+        if p.is_symlink() and "dotfiles" not in str(p.resolve()):
+            res.append(E("Tools", p.name, "Command-line tool in ~/.local/bin", p.name))
+    return res
+
+# ---------------------------------------------------------------- themes, bars
+def themes():
+    f = CFG / "theme/theme.py"
+    if not f.exists(): return []
+    try:
+        sys.dont_write_bytecode = True
+        loader = importlib.machinery.SourceFileLoader("theme", str(f))
+        mod = importlib.util.module_from_spec(importlib.util.spec_from_loader("theme", loader)); loader.exec_module(mod)
+        cur = mod.state().get("theme")
+        return [E("Themes", key, f"{title} colour theme" + (" (current)" if key == cur else ""),
+                  f"~/.config/theme/theme.py apply {key}", f, 1,
+                  f"Accent {p['accent']}, background {p['base']}, text {p['text']}\nMenu: super + shift + w")
+                for key, (title, p) in mod.PALETTES.items()]
+    except Exception as e:
+        return [E("Themes", "theme.py", f"Could not read themes: {e}", file=f)]
+
+BARS = {"islands": "Separate floating rounded groups", "minimal": "Thin flat strip with centred workspaces",
+ "powerline": "Full-width bar with angled coloured segments", "notch": "Centred tab hanging from the top edge",
+ "candy": "Each item in its own brightly coloured pill", "meters": "Outlined floating bar with level gauges",
+ "classic": "The original simple bar"}
+
+def bars():
+    d = CFG / "polybar"; cur = (d / "current.ini").resolve().stem; res = []
+    for f in sorted((d / "designs").glob("*.ini")):
+        t = read(f); mods = []
+        for side in ("left", "center", "right"):
+            m = re.search(rf"(?m)^modules-{side}\s*=\s*(.*)$", t)
+            words = [w for w in (m[1].split() if m else []) if not re.fullmatch(r"open|close|gap|g|[aboxr]\d|[ox]-\w+", w)]
+            mods.append(f"{side}: {', '.join(words) or '-'}")
+        desc = BARS.get(f.stem, "Polybar design") + (" (current)" if f.stem == cur else "")
+        res.append(E("Bars", f.stem, desc, f"~/.config/polybar/bar.sh {f.stem}", f, 1,
+                     "Modules  " + "  |  ".join(mods) + "\nMenu: super + shift + b"))
+    return res
+
+# ---------------------------------------------------------------- scripts, configs
+SCRIPT = {"apps.sh": ("Launcher for apps, windows and files", "apps.sh window"), "power.sh": ("Lock, suspend, log out, reboot, shut down", "power.sh"),
+ "clipboard.sh": ("Clipboard history, or clear it", "clipboard.sh clear"), "calc.py": ("Calculator; Enter on an empty line copies the result", "calc.py"),
+ "wallpaper.sh": ("Wallpaper picker", "wallpaper.sh"), "theme.py": ("Theme and wallpaper switcher", "theme.py apply nord"),
+ "bar.sh": ("Switch Polybar design", "bar.sh notch"), "lock": ("Lock the screen in the theme colour", "lock"),
+ "powermenu": ("Shortcut to the power menu", "powermenu"), "ctl.sh": ("Data and actions for the dashboard", "ctl.sh status"),
+ "toggle.sh": ("Open or close the dashboard", "toggle.sh"), "launch.sh": ("Try the alternative launcher styles", "launch.sh grid"),
+ "install.sh": ("Install packages and link the dotfiles", "install.sh --dry-run"),
+ "catppuccin-greeter.sh": ("Theme the login screen", "sudo ~/catppuccin-greeter.sh"),
+ "greeter.sh": ("Theme the login screen", "sudo ~/dotfiles/scripts/greeter.sh"), "deskhelp": ("This help system", "deskhelp search volume")}
+
+def scripts():
+    files = [p for p in (HOME / ".local/bin").glob("*") if not p.is_symlink() or "dotfiles" in str(p.resolve())]
+    for pat in ("rofi/scripts/*", "rofi/launchers/*.sh", "eww/scripts/*", "polybar/*.sh", "theme/*.py", "bspwm/*.sh"):
+        files += CFG.glob(pat)
+    files += [HOME / "catppuccin-greeter.sh", REPO / "install.sh", *REPO.glob("scripts/*.sh")]
+    res = []
+    for f in sorted(set(files)):
+        if not f.is_file(): continue
+        t = read(f)
+        m = re.search(r'^#!.*\n(?:"""|# ?)(.*)', t)
+        desc, ex = SCRIPT.get(f.name, (m[1].strip('"') if m else "Script", f.name))
+        ex = ex.replace(f.name, tilde(f), 1) if ex.startswith(f.name) and f.name != "deskhelp" else ex
+        res.append(E("Scripts", f.name, desc, ex, f, 1, f"Location: {tilde(f)}"))
+    return res
+
+CONFIGS = [
+ ("bspwm/bspwmrc", "Workspaces, gaps, borders, window rules and startup apps", "super + shift + r reloads"),
+ ("sxhkd/sxhkdrc", "All global keyboard shortcuts", "super + shift + r reloads"),
+ ("polybar/config.ini", "Polybar entry point; designs are in polybar/designs/", "super + shift + b switches design"),
+ ("rofi/config.rasi", "Look of every rofi menu", "Applies next time a menu opens"),
+ ("rofi/launchers/spotlight.rasi", "Look of the super + d launcher", "Applies next time it opens"),
+ ("picom/picom.conf", "Shadows, blur, rounded corners, animations", "pkill -x picom; then super + shift + p"),
+ ("dunst/dunstrc", "Notifications", "dunstctl reload"),
+ ("eww/eww.yuck", "Dashboard layout and controls", "eww reload"), ("eww/eww.scss", "Dashboard styling", "eww reload"),
+ ("kitty/kitty.conf", "Terminal", "ctrl + shift + F5 inside kitty"),
+ ("../.zshrc", "Shell: aliases, history, plugins", "exec zsh"),
+ ("starship.toml", "Shell prompt (generated: edit theme/templates/)", "Applies at the next prompt"),
+ ("theme/theme.py", "Palettes and what each theme changes", "Re-apply the theme"),
+ ("fastfetch/config.jsonc", "System summary", "Run ff"), ("btop/btop.conf", "System monitor", "Restart btop"),
+ ("cava/config", "Audio visualiser (generated: edit theme/templates/)", "Restart cava"),
+ ("bat/config", "bat viewer", "Applies on next run"), ("ripgrep/config", "Search defaults", "Applies on next run"),
+ ("eza/theme.yml", "File listing colours (generated: edit theme/templates/)", "Applies on next run"),
+ ("gtk-3.0/settings.ini", "GTK theme, icons, font and cursor", "Restart the application"),
+ ("fontconfig/fonts.conf", "Default fonts", "fc-cache -f"), ("../.Xresources", "Cursor and X settings", "xrdb -merge ~/.Xresources"),
+]
+
+def configs():
+    res = []
+    for rel, desc, reload in CONFIGS:
+        f = Path(os.path.normpath(CFG / rel))
+        if f.exists(): res.append(E("Configs", tilde(f), desc, f"vim {tilde(f)}", f, 1, f"To apply: {reload}"))
+    f = CFG / "bspwm/bspwmrc"
+    for n, l in enumerate(read(f).splitlines(), 1):
+        s = l.strip()
+        if s.startswith("bspc config "):
+            k, v = (s.split(None, 2)[2].split(None, 1) + [""])[:2]
+            res.append(E("Configs", f"setting: {k}", f"bspwm setting, value {v}", f"bspc config {k} {v}", f, n))
+        elif s.endswith("&") and not l.startswith(("for", "while")):
+            cmd = s.rstrip("& ").split("||")[-1].strip()
+            words = [w for w in cmd.split() if not re.match(r"\w+=", w)]
+            res.append(E("Configs", f"startup: {Path(words[0]).name}", "Started with the desktop", cmd, f, n))
+    return res
+
+SOURCES = [("Keys", keybindings), ("Aliases", shell), ("Tools", tools), ("Themes", themes),
+           ("Bars", bars), ("Scripts", scripts), ("Configs", configs)]
+
+def collect():
+    res = []
+    for cat, fn in SOURCES:
+        try: res += fn()
+        except Exception as e: res.append(E(cat, "error", f"Could not read this section: {e}"))
+    return res
+
+# ---------------------------------------------------------------- documentation
+TITLES = {"Keys": "Keyboard shortcuts", "Aliases": "Shell aliases and functions", "Tools": "Installed tools",
+          "Themes": "Themes", "Bars": "Polybar layouts", "Scripts": "Custom scripts", "Configs": "Configuration"}
+
+def markdown(items):
+    cell = lambda s: str(s).replace("|", "\\|").replace("\n", " ")
+    code = lambda s: f"`{cell(s)}`" if s else ""
+    md = ["# Desktop help", "", "Generated by `deskhelp` from the live configuration. Do not edit: changes are overwritten.",
+          "Open the searchable menu with **super + slash**.", ""]
+    md += [f"- [{t}](#{t.lower().replace(' ', '-')})" for t in TITLES.values()]
+    for cat, title in TITLES.items():
+        md += ["", f"## {title}", "", "| Name | What it does | Example | Source |", "|---|---|---|---|"]
+        for e in (e for e in items if e["cat"] == cat):
+            src = f"{tilde(e['file'])}:{e['line']}" if e["file"] else ""
+            md.append(f"| {code(e['name'])} | {cell(e['desc'])} | {code(e['example'])} | {cell(src)} |")
+        detail = [e for e in items if e["cat"] == cat and "\n" in e["extra"]]
+        if detail:
+            md += ["", "### Details", ""]
+            for e in detail: md += [f"**`{e['name']}`** — {e['desc']}", "", "```", e["extra"], "```", ""]
+    return "\n".join(md).rstrip() + "\n"
+
+def generate(items):
+    text = markdown(items)
+    if read(DOC) != text:
+        DOC.parent.mkdir(parents=True, exist_ok=True); DOC.write_text(text)
+
+# ---------------------------------------------------------------- menu
+def rofi(rows, prompt, *extra):
+    r = subprocess.run(["rofi", "-dmenu", "-i", "-no-custom", "-format", "i", "-p", prompt, *extra],
+                       input="\n".join(rows), capture_output=True, text=True)
+    return int(r.stdout) if r.returncode == 0 and r.stdout.strip().isdigit() else None
+
+def clip(text): subprocess.run(["xclip", "-selection", "clipboard"], input=text, text=True)
+
+def edit(f, line):
+    cmd = ["vim", f"+{line}", str(f)] if shutil.which("vim") else ["less", f"+{line}", str(f)]
+    subprocess.Popen(["kitty", *cmd], start_new_session=True)
+
+def detail(e):
+    """Returns True to go back to the list."""
+    body = [f"<b>{html.escape(e['name'])}</b>", html.escape(e["desc"])]
+    if e["example"]: body += ["", "Example:  <tt>" + html.escape(e["example"]) + "</tt>"]
+    if e["extra"]:
+        x = e["extra"].splitlines()
+        body += [""] + [html.escape(l) for l in x[:14]] + (["…"] if len(x) > 14 else [])
+    if e["file"]: body += ["", html.escape(f"{tilde(e['file'])}:{e['line']}")]
+    acts = [("Back", None)]
+    if e["example"] and e["cat"] != "Keys": acts.append(("Copy example", lambda: clip(e["example"])))
+    if e["file"]: acts.append(("Open the source file", lambda: edit(e["file"], e["line"])))
+    i = rofi([a for a, _ in acts], "Help", "-mesg", "\n".join(body),
+             "-theme-str", f"window {{ width: 900px; }} listview {{ lines: {len(acts)}; }}")
+    if i is None: return False
+    if acts[i][1] is None: return True
+    acts[i][1](); return False
+
+def menu():
+    items = collect(); generate(items); category = None
+    while True:
+        shown = [e for e in items if category in (None, e["cat"])]
+        head = []
+        if category is None:
+            head = [(f"▸ {t}  ({sum(e['cat'] == c for e in items)})", c) for c, t in TITLES.items()]
+            head.append(("▸ Read the full documentation", "doc"))
+        else: head = [("◂ All sections", None)]
+        rows = [html.escape(t) for t, _ in head]
+        for e in shown:
+            meta = " ".join((e["example"], e["extra"], e["cat"])).replace("\n", " ")
+            rows.append(f"<b>{html.escape(e['name'])}</b>  <span alpha='75%'>{html.escape(e['desc'])}</span>\0meta\x1f{meta}")
+        i = rofi(rows, TITLES.get(category, "Help"), "-markup-rows",
+                 "-theme-str", "window { width: 1000px; } listview { lines: 14; }")
+        if i is None: return
+        if i < len(head):
+            category = head[i][1]
+            if category == "doc":
+                view = ["bat", "--paging=always", "--style=plain"] if shutil.which("bat") else ["less"]
+                subprocess.Popen(["kitty", *view, str(DOC)], start_new_session=True); return
+        elif not detail(shown[i - len(head)]): return
+
+def main():
+    cmd = sys.argv[1] if len(sys.argv) > 1 else "menu"
+    if cmd == "menu": menu()
+    elif cmd == "generate": generate(collect())
+    elif cmd == "search" and len(sys.argv) > 2:
+        q = " ".join(sys.argv[2:]).lower()
+        for e in collect():
+            if q in " ".join(str(e[k]) for k in ("cat", "name", "desc", "example", "extra")).lower():
+                print(f"[{e['cat']}] {e['name']}  —  {e['desc']}" + (f"\n    e.g. {e['example']}" if e["example"] else ""))
+    else: print(__doc__)
+
+if __name__ == "__main__":
+    main()

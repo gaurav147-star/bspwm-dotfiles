@@ -50,6 +50,10 @@ pgrep -x sxhkd >/dev/null || sxhkd &
 # one bar per monitor, primary first so it gets the tray
 pkill -x polybar
 while pgrep -x polybar >/dev/null; do sleep 0.2; done
+[ -e "$HOME/.config/polybar/current.ini" ] || ln -sfn designs/islands.ini "$HOME/.config/polybar/current.ini"
+# forget space reserved by the previous bar design
+bspc config top_padding 0
+bspc config bottom_padding 0
 for m in $(polybar --list-monitors | awk -F: '/primary/{print $1}') $(polybar --list-monitors | awk -F: '!/primary/{print $1}'); do
     MONITOR=$m polybar main &
     sleep 1   # let the primary bar claim the tray first
@@ -63,3 +67,4 @@ pgrep -x xfce4-power-man >/dev/null || xfce4-power-manager &
 pgrep -f polkit-gnome-authentication >/dev/null || /usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1 &
 pgrep -x clipmenud >/dev/null || CM_SELECTIONS=clipboard clipmenud &
 pgrep -x picom >/dev/null || picom &
+systemctl --user start deskhelp.path 2>/dev/null &   # keeps the help docs current

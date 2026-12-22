@@ -1,0 +1,8 @@
+[Unit]
+Description=Regenerate the desktop help documentation
+
+[Service]
+Type=oneshot
+# let a burst of writes (theme switch, package install) finish first
+ExecStartPre=/usr/bin/sleep 3
+ExecStart=%h/.local/bin/deskhelp generate

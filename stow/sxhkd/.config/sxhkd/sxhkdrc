@@ -92,3 +92,11 @@ super + w
 # theme switcher
 super + shift + w
     ~/.config/theme/theme.py menu
+
+# bar design
+super + shift + b
+    ~/.config/polybar/bar.sh
+
+# help menu
+super + slash
+    ~/.local/bin/deskhelp

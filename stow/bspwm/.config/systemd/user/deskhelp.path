@@ -1,0 +1,27 @@
+[Unit]
+Description=Watch desktop configuration for the help documentation
+StartLimitIntervalSec=0
+
+[Path]
+TriggerLimitIntervalSec=0
+PathChanged=%h/.config/bspwm
+PathChanged=%h/.config/sxhkd
+PathChanged=%h/.config/polybar
+PathChanged=%h/.config/polybar/designs
+PathChanged=%h/.config/rofi
+PathChanged=%h/.config/rofi/scripts
+PathChanged=%h/.config/rofi/launchers
+PathChanged=%h/.config/theme
+PathChanged=%h/.config/kitty
+PathChanged=%h/.config/picom
+PathChanged=%h/.config/dunst
+PathChanged=%h/.config/eww
+PathChanged=%h/.config/eww/scripts
+PathChanged=%h/.zshrc
+PathChanged=%h/.local/bin
+PathChanged=/var/lib/pacman/local
+PathChanged=%h/.config/sxhkd/sxhkdrc
+PathChanged=%h/.config/bspwm/bspwmrc
+PathChanged=%h/.config/kitty/kitty.conf
+PathChanged=%h/.config/theme/theme.py
+PathChanged=%h/.config/polybar/bar.sh

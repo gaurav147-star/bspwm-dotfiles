@@ -4,7 +4,7 @@
 |---|---|
 | bspwm | monitors, workspaces, gaps, borders, window rules, autostart |
 | sxhkd | every global keyboard shortcut |
-| polybar | one bar per monitor |
+| polybar | one bar per monitor; layouts in `designs/`, switch with `bar.sh` |
 | picom | shadows, rounded corners, blur, animations (GLX, tuned for NVIDIA) |
 | dunst | notifications |
 | rofi | launcher, power, clipboard, calculator menus |
@@ -36,3 +36,9 @@ Wallpapers live in `~/Pictures/Wallpapers` and are not stored here.
 - The Eww dashboard has not yet been run or checked on screen.
 - Picom has had only a short stress test. Toggle it with `super + shift + p`.
 - The installer's package and download steps have not been run on a fresh system.
+
+## Help menu
+`super + slash` runs `deskhelp`, which reads the live configs each time it opens.
+`docs/HELP.md` is generated from the same data: do not edit it. `deskhelp.path` (a systemd user
+unit started by `bspwmrc`) rewrites it when configs or installed packages change.
+To describe a new shortcut, put `#: your text` on the line above it in `sxhkdrc`.

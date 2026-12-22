@@ -14,6 +14,8 @@
 | super + shift + c | calculator |
 | super + w | wallpaper picker |
 | super + shift + w | theme switcher |
+| super + shift + b | bar design: islands, minimal, powerline, notch, candy, meters, classic |
+| super + slash | searchable help for everything (full list in HELP.md) |
 | super + Escape | lock |
 
 ## Windows

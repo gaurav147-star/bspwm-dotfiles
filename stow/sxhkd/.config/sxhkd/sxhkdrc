@@ -100,3 +100,7 @@ super + shift + b
 # help menu
 super + slash
     ~/.local/bin/deskhelp
+
+# desktop showcase for recording (press again to stop)
+super + shift + o
+    ~/.local/bin/showcase toggle

@@ -1,0 +1,398 @@
+#!/usr/bin/env python3
+"""Self-running desktop tour for screen recording.   super + shift + o starts and stops it.
+
+usage: showcase [--delay SEC] [--only NAME,NAME] [--snap DIR]
+       showcase stop       stop a running tour (everything is restored)
+       showcase restore    clean up after a tour that was killed
+       showcase list       print the scene names
+
+While it runs, your windows are hidden, other notifications are suppressed, and the
+network name, clipboard, shell history and file list are replaced with demo content.
+"""
+import ctypes, json, math, os, re, shutil, signal, struct, subprocess, sys, threading, time, wave
+from pathlib import Path
+
+HOME = Path.home(); CFG = HOME / ".config"
+RUN = Path(os.environ.get("XDG_RUNTIME_DIR", f"/run/user/{os.getuid()}"))
+FLAG = RUN / "showcase"; SAVED = RUN / "showcase.json"; PID = RUN / "showcase.pid"
+DEMO = RUN / "showcase-demo"; DUNST = CFG / "dunst/dunstrc.d/99-showcase.conf"
+THEME = CFG / "theme/theme.py"
+procs = []; windows = []; snapdir = None; snapno = 0
+
+def sh(*c, **kw):
+    return subprocess.run(c, capture_output=True, text=True, timeout=kw.pop("timeout", 30), **kw).stdout.strip()
+
+def spawn(*c, **kw):
+    p = subprocess.Popen(c, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True, **kw)
+    procs.append(p); return p
+
+def wait(sec): time.sleep(sec)
+def running(name): return subprocess.run(["pgrep", "-x", name], capture_output=True).returncode == 0
+
+def until(test, what, limit=12):
+    end = time.time() + limit
+    while time.time() < end:
+        r = test()
+        if r: return r
+        time.sleep(0.1)
+    raise RuntimeError(f"timed out waiting for {what}")
+
+def key(k, after=0.7):
+    sh("xdotool", "key", "--clearmodifiers", k); wait(after)
+
+def card(title, text=""):
+    sh("dunstify", "-a", "showcase", "-r", "7777", "-t", "3500", title, text)
+
+def snap(label):
+    global snapno
+    if not snapdir: return
+    snapno += 1
+    sh("maim", "-g", geometry(), str(snapdir / f"{snapno:02d}-{label}.png"))
+
+def geometry():
+    m = re.search(r"primary (\d+x\d+\+\d+\+\d+)", sh("xrandr", "--query"))
+    return m[1] if m else "1920x1080+0+0"
+
+# ---------------------------------------------------------------- rofi and terminals
+def menu(chord):
+    """Press a real shortcut and wait for its Rofi menu; keys are only sent if it opened."""
+    key(chord, 0); until(lambda: running("rofi"), f"the menu on {chord}"); wait(0.9)
+
+def in_menu(k, after=0.45):
+    if not running("rofi"): raise RuntimeError("the menu closed unexpectedly")
+    key(k, after)
+
+def type_menu(text, after=1.0):
+    if not running("rofi"): raise RuntimeError("the menu closed unexpectedly")
+    sh("xdotool", "type", "--delay", "110", text); wait(after)
+
+def close_menu(after=0.8):
+    if running("rofi"): key("Escape", after)
+    if running("rofi"): sh("pkill", "-x", "rofi"); wait(0.3)
+
+def nodes(): return set(sh("bspc", "query", "-N", "-n", ".window").split())
+
+def terminal():
+    before = nodes()
+    env = dict(os.environ)          # btop needs a UTF-8 locale
+    if "UTF-8" not in (env.get("LC_ALL") or env.get("LANG") or "").upper().replace("UTF8", "UTF-8"):
+        env.pop("LC_ALL", None); env["LANG"] = "C.UTF-8"
+    spawn("kitty", "--class", "showcase", "-o", "font_size=13", "-o", "confirm_os_window_close=0",
+          "--directory", str(DEMO / "project"), "env", f"ZDOTDIR={DEMO/'zsh'}", "zsh", env=env)
+    wid = until(lambda: nodes() - before, "a terminal window").pop()
+    windows.append(wid); wait(1.8); return wid
+
+def focus(wid):
+    for _ in range(10):                      # a new or busy window can take a moment
+        sh("bspc", "node", wid, "-f"); wait(0.15)
+        now = sh("bspc", "query", "-N", "-n", "focused")
+        if now and int(now, 16) == int(wid, 16): return
+    state = "gone" if wid not in nodes() else f"not focused (focus is on {now or 'nothing'})"
+    raise RuntimeError(f"demo terminal {wid} is {state}; not typing")
+
+def typ(wid, text, after=2.0, enter=True):
+    focus(wid)
+    for i in range(0, len(text), 6):          # re-check focus while typing
+        focus(wid); sh("xdotool", "type", "--delay", "55", text[i:i + 6])
+    wait(0.25)
+    if enter: focus(wid); key("Return", 0)
+    wait(after)
+
+def close_all():
+    for w in list(windows):
+        subprocess.run(["bspc", "node", w, "-c"], capture_output=True); windows.remove(w); wait(0.25)
+    wait(0.5)
+
+def desk(n, after=1.0): key(f"super+{n}", after)
+
+# ---------------------------------------------------------------- scenes
+def s_intro():
+    desk(1); card("bspwm desktop tour", "Sit back: everything here is live"); wait(3.5); snap("intro")
+
+def s_launcher():
+    card("Launcher", "super + d  —  apps and files"); menu("super+d")
+    type_menu("thu"); snap("launcher")
+    for _ in range(3): in_menu("BackSpace", 0.15)
+    type_menu("te", 1.2); in_menu("Down"); in_menu("Down", 0.8)
+    for _ in range(2): in_menu("BackSpace", 0.15)
+    in_menu("ctrl+Tab", 1.8); snap("files"); close_menu()
+
+def s_windows():
+    card("Tiling and animations", "Open, move, swap, resize")
+    desk(1); a = terminal(); typ(a, "ff", 1.5); b = terminal(); typ(b, "ll", 1.2)
+    c = terminal(); typ(c, "gl", 1.2); snap("tiling")
+    for k in ("super+Left", "super+Right", "super+shift+Left", "super+shift+Down"): key(k, 0.8)
+    for _ in range(4): key("super+ctrl+Left", 0.15)
+    wait(0.6)
+    for _ in range(4): key("super+ctrl+Right", 0.15)
+    for _ in range(5): key("super+equal", 0.12)
+    wait(0.8)
+    for _ in range(5): key("super+minus", 0.12)
+    card("Window states", "floating, fullscreen, monocle"); focus(c)
+    key("super+v", 1.4); key("super+t", 0.9); key("super+f", 1.6); key("super+f", 0.9)
+    key("super+m", 1.4); key("super+m", 1.0)
+
+def s_workspaces():
+    card("Workspaces", "super + 1-5, send windows with shift")
+    for n in (2, 3): desk(n, 0.6); terminal()
+    typ(windows[-1], "clear; echo Each workspace keeps its own windows", 0.6)
+    for n in (1, 2, 3, 1): desk(n, 1.0)
+    key("super+shift+4", 0.8); desk(4, 1.6); snap("workspaces")
+    key("super+Tab", 1.2); desk(1); close_all()
+    for n in (2, 3, 4): desk(n, 0.3)
+    close_all(); desk(1)
+
+def s_terminal():
+    card("Terminal", "Zsh, Starship, eza, bat, ripgrep, fzf, zoxide"); desk(1); t = terminal()
+    typ(t, "clear; ff", 3.0); snap("fastfetch")
+    typ(t, "clear; tree", 2.2); typ(t, "clear; cat app.py", 2.6); snap("bat")
+    typ(t, "clear; rg --heading TODO", 2.2); typ(t, "clear; gs && gl", 2.4)
+    typ(t, "mkcd build && ..", 1.2)
+    focus(t); key("ctrl+r", 1.0); typ(t, "eza", 1.6, enter=False); snap("fzf"); focus(t); key("Escape", 0.8)
+    card("Monitors in the terminal", "btop and cava")
+    typ(t, "clear; btop", 2.5); v = terminal()
+    tone = spawn("pw-play", "--volume", "0.25", str(DEMO / "tone.wav"))
+    typ(v, "cava", 6.0); snap("btop-cava")
+    tone.terminate(); focus(v); key("q", 0.8); focus(t); key("q", 0.8); close_all()
+
+def s_bars():
+    names = ["islands", "minimal", "powerline", "notch", "candy", "meters", "classic"]
+    desk(1); t = terminal(); typ(t, "clear; ff", 1.0)
+    for name in names[1:] + names[:1]:
+        card(f"Polybar: {name}", "super + shift + b"); menu("super+shift+b")
+        for _ in range(names.index(name)): in_menu("Down", 0.2)
+        wait(0.4); in_menu("Return", 0); wait(3.0); snap(f"bar-{name}")
+    close_all()
+
+def pick_theme(i):
+    menu("super+shift+w")
+    for _ in range(i): in_menu("Down", 0.25)
+    wait(0.4); in_menu("Return", 0); wait(4.0)
+
+def s_themes():
+    names = [("Gruvbox", 1), ("Nord", 2), ("Tokyo Night", 3), ("Rosé Pine", 4), ("Catppuccin", 0)]
+    desk(1); a = terminal(); b = terminal(); typ(a, "clear; ff", 1.0); typ(b, "clear; cat app.py", 1.0)
+    for title, i in names:
+        card(f"Theme: {title}", "super + shift + w"); pick_theme(i)
+        typ(b, "clear; ll && gl", 1.0); snap(f"theme-{i}")
+        menu("super+d"); wait(1.2); close_menu()
+    close_all()
+
+def s_wallpapers():
+    card("Wallpapers", "super + w"); desk(5)
+    # same order as the picker: current theme's folder, then the top-level pictures
+    s = json.loads(SAVED.read_text()) if SAVED.exists() else {}
+    walls = HOME / "Pictures/Wallpapers"; theme = json.loads((CFG / "theme/state.json").read_text())["theme"]
+    files = [f for d in (walls / theme, walls) if d.is_dir() for f in sorted(d.iterdir())
+             if f.suffix.lower() in (".png", ".jpg", ".jpeg", ".webp")]
+    original = next((i for i, f in enumerate(files) if str(f) == s.get("wall")), 0)
+    for target in (2, 4, 6, original):          # end on your own wallpaper
+        menu("super+w")
+        for _ in range(target): in_menu("Down", 0.2)
+        wait(0.5); snap("wall-menu"); in_menu("Return", 0); wait(2.2)
+    desk(1)
+
+def s_dashboard():
+    card("Dashboard", "super + a  —  Eww control centre"); desk(1)
+    key("super+a", 0)
+    until(lambda: "dashboard" in sh("eww", "active-windows"), "the dashboard"); wait(3.0); snap("dashboard")
+    for _ in range(4): key("XF86AudioLowerVolume", 0.35)
+    wait(1.5)
+    for _ in range(4): key("XF86AudioRaiseVolume", 0.35)
+    wait(2.5); key("super+a", 1.0)
+
+def s_tools():
+    card("Clipboard history", "super + c"); menu("super+c"); snap("clipboard")
+    in_menu("Down", 0.6); in_menu("Down", 1.0); close_menu()
+    card("Calculator", "super + shift + c"); menu("super+shift+c")
+    type_menu("128*(7+5)", 0.5); in_menu("Return", 1.4); type_menu("sqrt(ans)", 0.5); in_menu("Return", 1.6)
+    snap("calc"); close_menu()
+    card("Power menu", "super + x"); menu("super+x"); snap("power")
+    for _ in range(3): in_menu("Down", 0.5)
+    wait(0.8); close_menu()          # never press Return here
+
+def s_help():
+    card("Searchable help", "super + slash"); menu("super+slash"); wait(1.0); snap("help")
+    type_menu("theme", 2.0); snap("help-search"); in_menu("Return", 2.2); close_menu()
+
+def s_outro():
+    desk(1); card("That's the tour", "bspwm · polybar · rofi · eww · picom"); wait(4.0); snap("outro")
+
+SCENES = [("intro", s_intro), ("launcher", s_launcher), ("windows", s_windows), ("workspaces", s_workspaces),
+          ("terminal", s_terminal), ("bars", s_bars), ("themes", s_themes), ("wallpapers", s_wallpapers),
+          ("dashboard", s_dashboard), ("tools", s_tools), ("help", s_help), ("outro", s_outro)]
+
+# ---------------------------------------------------------------- demo content
+def make_demo():
+    shutil.rmtree(DEMO, ignore_errors=True)
+    proj, zsh = DEMO / "project", DEMO / "zsh"
+    for d in (proj / "src", zsh, DEMO / "files/Projects", DEMO / "files/Notes", DEMO / "clip"): d.mkdir(parents=True)
+    (proj / "app.py").write_text('#!/usr/bin/env python3\n"""A tiny demo app."""\nfrom src.greet import greet\n\n'
+        'def main(names):\n    for name in names:\n        print(greet(name))  # TODO: colour output\n\n'
+        'if __name__ == "__main__":\n    main(["bspwm", "polybar", "rofi"])\n')
+    (proj / "src/greet.py").write_text('def greet(name):\n    # TODO: more languages\n    return f"Hello, {name}!"\n')
+    (proj / "README.md").write_text("# Demo project\nSample files for the desktop tour.\n")
+    (proj / "config.toml").write_text('[ui]\ntheme = "mocha"\n')
+    for f in ("Projects/demo-app.py", "Notes/ideas.md", "Notes/todo.txt", "wallpaper-notes.md"):
+        (DEMO / "files" / f).write_text("demo\n")
+    g = ["git", "-C", str(proj), "-c", "user.name=demo", "-c", "user.email=demo@example.com"]
+    sh(*g, "init", "-q")
+    for path, msg in (("README.md", "Start the demo project"), ("src", "Add greeting"), ("app.py", "Add the app"), ("config.toml", "Add settings")):
+        sh(*g, "add", path); sh(*g, "commit", "-qm", msg)
+    ff = json.loads(re.sub(r"(?m)^\s*//.*$", "", (CFG / "fastfetch/config.jsonc").read_text()))
+    ff["modules"] = [m for m in ff["modules"] if m not in ("title", "separator", "disk")]
+    (zsh / "fastfetch.jsonc").write_text(json.dumps(ff))
+    bt = (CFG / "btop/btop.conf").read_text()
+    for k, v in (("shown_boxes", '"cpu mem"'), ("show_disks", "False")):
+        bt = re.sub(rf"(?m)^{k} = .*$", f"{k} = {v}", bt) if re.search(rf"(?m)^{k} = ", bt) else bt + f"\n{k} = {v}\n"
+    (zsh / "btop.conf").write_text(bt)
+    (zsh / "history").write_text("tree\ncat app.py\neza -lah src\nrg --heading TODO\ngit status -sb\n")
+    (zsh / ".zshrc").write_text(f'''source "$HOME/.zshrc"
+HISTFILE={zsh}/history
+export _ZO_DATA_DIR={zsh}/zoxide
+alias ll='eza -lah --no-user --icons=auto --git --group-directories-first'
+alias ff='fastfetch -c {zsh}/fastfetch.jsonc'
+alias btop='command btop -c {zsh}/btop.conf'
+clear
+''')
+    rate = 44100; notes = (220, 277, 330, 440, 554, 440, 330, 277)
+    with wave.open(str(DEMO / "tone.wav"), "wb") as w:
+        w.setnchannels(1); w.setsampwidth(2); w.setframerate(rate)
+        for n in range(32):
+            f = notes[n % 8]; size = rate // 4
+            w.writeframes(b"".join(struct.pack("<h", int(5000 * math.sin(math.pi * i / size)
+                * (math.sin(2 * math.pi * f * i / rate) + 0.5 * math.sin(2 * math.pi * f * 4 * i / rate)))) for i in range(size)))
+
+# ---------------------------------------------------------------- setup and restore
+def setup():
+    state = {
+        "hidden": sh("bspc", "query", "-N", "-n", ".window.!hidden").split(),
+        "monitor": sh("bspc", "query", "-M", "-m", "focused", "--names"),
+        "desktops": [sh("bspc", "query", "-D", "-d", f"{m}:focused", "--names")
+                     for m in sh("bspc", "query", "-M", "--names").split()],
+        "focused": sh("bspc", "query", "-N", "-n", "focused.window"),
+        "bar": os.readlink(CFG / "polybar/current.ini"),
+        "theme": (CFG / "theme/state.json").read_text(),
+        "wall": os.readlink(HOME / ".local/share/backgrounds/current"),
+        "volume": sh("wpctl", "get-volume", "@DEFAULT_AUDIO_SINK@").split()[1],
+        "clip": sh("xclip", "-o", "-selection", "clipboard", "-t", "UTF8_STRING", timeout=3),
+        "pointer": sh("xdotool", "getmouselocation", "--shell"),
+    }
+    SAVED.touch(mode=0o600); SAVED.write_text(json.dumps(state))
+    make_demo()
+    DUNST.write_text('[zz_mute]\nsummary = "*"\nskip_display = true\nhistory_ignore = true\n\n'
+                     '[zzz_showcase]\nappname = "showcase"\nskip_display = false\n')
+    sh("dunstctl", "reload"); sh("dunstctl", "close-all")
+    # private clipboard history: empty the clipboard before the demo daemon can see it
+    subprocess.run(["xclip", "-selection", "clipboard"], input="bspwm desktop tour", text=True)
+    sh("pkill", "-f", "bash /usr/bin/clipmenud")
+    env = {**os.environ, "CM_DIR": str(DEMO / "clip"), "CM_SELECTIONS": "clipboard"}
+    spawn("clipmenud", env=env); wait(0.8)
+    for t in ("git log --oneline", "~/.config/bspwm/bspwmrc", "super + slash opens help", "#cba6f7", "Hello from the showcase"):
+        subprocess.run(["xclip", "-selection", "clipboard"], input=t, text=True); wait(0.6)
+    FLAG.write_text(str(DEMO))
+    for n in state["hidden"]: sh("bspc", "node", n, "-g", "hidden=on")
+    sh("bspc", "monitor", "primary", "-f")
+    m = re.match(r"(\d+)x(\d+)\+(\d+)\+(\d+)", geometry())
+    sh("xdotool", "mousemove", str(int(m[1]) + int(m[3]) - 2), str(int(m[2]) + int(m[4]) - 2))
+    sh("bspc", "wm", "-r"); wait(3.0)
+
+def restore():
+    if not SAVED.exists(): return
+    s = json.loads(SAVED.read_text())
+    def safe(*c, **kw):
+        try: subprocess.run(c, capture_output=True, timeout=kw.pop("timeout", 30), **kw)
+        except Exception: pass
+    safe("pkill", "-x", "rofi"); safe("eww", "close", "dashboard")
+    safe("pkill", "-f", "kitty --class showcase")
+    safe("pkill", "-f", "pw-play .*showcase-demo/tone.wav")
+    safe("pkill", "-f", "bash /usr/bin/clipmenud")
+    wait(0.5)
+    FLAG.unlink(missing_ok=True)
+    theme = json.loads(s["theme"])["theme"]
+    if json.loads((CFG / "theme/state.json").read_text())["theme"] != theme:
+        safe(str(THEME), "apply", theme, timeout=60)
+    (CFG / "theme/state.json").write_text(s["theme"])
+    safe("ln", "-sfn", s["wall"], str(HOME / ".local/share/backgrounds/current"))
+    safe("ln", "-sfn", s["bar"], str(CFG / "polybar/current.ini"))
+    safe("wpctl", "set-volume", "@DEFAULT_AUDIO_SINK@", s["volume"])
+    subprocess.run(["xclip", "-selection", "clipboard"], input=s["clip"], text=True)
+    subprocess.Popen(["clipmenud"], env={**os.environ, "CM_SELECTIONS": "clipboard"}, start_new_session=True,
+                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    for n in s["hidden"]: safe("bspc", "node", n, "-g", "hidden=off")
+    safe("bspc", "wm", "-r"); wait(2.0)
+    for d in s["desktops"]: safe("bspc", "desktop", d, "-a")
+    safe("bspc", "monitor", s["monitor"], "-f")
+    if s["focused"]: safe("bspc", "node", s["focused"], "-f")
+    p = dict(l.split("=") for l in s["pointer"].splitlines() if "=" in l)
+    safe("xdotool", "mousemove", p.get("X", "0"), p.get("Y", "0"))
+    DUNST.unlink(missing_ok=True); safe("dunstctl", "reload")
+    SAVED.unlink(); shutil.rmtree(DEMO, ignore_errors=True)
+
+def running_pid():
+    try:
+        pid = int(PID.read_text())
+        return pid if b"showcase" in Path(f"/proc/{pid}/cmdline").read_bytes() else None
+    except (OSError, ValueError): return None
+
+def stop(*_):
+    signal.signal(signal.SIGTERM, signal.SIG_IGN)     # a second press must not interrupt the restore
+    raise KeyboardInterrupt
+
+def watch_stop_keys():
+    """An open Rofi menu grabs the keyboard, so sxhkd never sees the stop keys. Read them directly."""
+    x = ctypes.CDLL("libX11.so.6")
+    x.XOpenDisplay.restype = ctypes.c_void_p; x.XOpenDisplay.argtypes = [ctypes.c_char_p]
+    x.XKeysymToKeycode.argtypes = [ctypes.c_void_p, ctypes.c_ulong]; x.XKeysymToKeycode.restype = ctypes.c_ubyte
+    x.XQueryKeymap.argtypes = [ctypes.c_void_p, ctypes.c_char * 32]
+    display = x.XOpenDisplay(None)
+    if not display: return
+    code = lambda *syms: [x.XKeysymToKeycode(display, s) for s in syms]
+    wanted = (code(0xffeb, 0xffec), code(0xffe1, 0xffe2), code(0x6f))     # super, shift, o
+    keys = (ctypes.c_char * 32)()
+    while True:
+        x.XQueryKeymap(display, keys); raw = keys.raw
+        if all(any(raw[c // 8] >> (c % 8) & 1 for c in group if c) for group in wanted):
+            os.kill(os.getpid(), signal.SIGTERM); return
+        time.sleep(0.01)
+
+def main():
+    global snapdir
+    a = sys.argv[1:]
+    opt = lambda n, d=None: a[a.index(n) + 1] if n in a else d
+    if a[:1] == ["list"]: print(" ".join(n for n, _ in SCENES)); return
+    if a[:1] in (["stop"], ["toggle"]) and running_pid(): os.kill(running_pid(), signal.SIGTERM); return
+    if a[:1] == ["stop"]: return
+    if running_pid(): sys.exit("a showcase is already running (showcase stop)")
+    if a[:1] == ["restore"]: restore(); return
+    if a[:1] == ["toggle"]: a = []
+    elif a and a[0] not in ("--delay", "--only", "--snap"): print(__doc__); return
+    missing = [c for c in ("xdotool", "kitty", "rofi", "dunstify", "eww", "maim", "xclip") if not shutil.which(c)]
+    if missing: sys.exit("missing: " + ", ".join(missing))
+    only = opt("--only")
+    scenes = [(n, f) for n, f in SCENES if not only or n in only.split(",")]
+    if opt("--snap"): snapdir = Path(opt("--snap")); snapdir.mkdir(parents=True, exist_ok=True)
+    signal.signal(signal.SIGTERM, stop); signal.signal(signal.SIGHUP, signal.SIG_IGN)
+    PID.write_text(str(os.getpid())); failed = None
+    try:
+        restore()                                  # leftovers from a killed run
+        delay = int(opt("--delay", "8"))
+        sh("notify-send", "-t", str(delay * 1000), "Showcase starts soon",
+           f"Start recording. Then hands off for about 4 minutes.\nsuper + shift + o stops it.")
+        wait(delay); sh("dunstctl", "close-all")
+        threading.Thread(target=watch_stop_keys, daemon=True).start()
+        setup()
+        for name, fn in scenes:
+            print(name, flush=True); fn(); close_menu(0.2); wait(0.8)
+    except KeyboardInterrupt: failed = "stopped"
+    except Exception as e:
+        failed = f"error: {e}"
+        if os.environ.get("SHOWCASE_DEBUG"): __import__("traceback").print_exc()
+    finally:
+        signal.signal(signal.SIGTERM, signal.SIG_IGN)
+        close_menu(0.2); restore(); PID.unlink(missing_ok=True)
+        sh("notify-send", "Showcase", failed or "Finished. Your desktop is restored.")
+    if failed: sys.exit(failed)
+
+if __name__ == "__main__":
+    main()

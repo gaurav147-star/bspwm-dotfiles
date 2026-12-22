@@ -51,6 +51,7 @@ BIND = {
  "~/.config/rofi/scripts/calc.py": "Calculator", "~/.config/rofi/scripts/wallpaper.sh": "Choose a wallpaper",
  "~/.config/theme/theme.py menu": "Switch colour theme", "~/.config/polybar/bar.sh": "Choose a Polybar design",
  "~/.local/bin/deskhelp": "This help menu",
+ "~/.local/bin/showcase toggle": "Start or stop the desktop showcase",
 }
 
 def braces(s):
@@ -220,7 +221,8 @@ SCRIPT = {"apps.sh": ("Launcher for apps, windows and files", "apps.sh window"),
  "toggle.sh": ("Open or close the dashboard", "toggle.sh"), "launch.sh": ("Try the alternative launcher styles", "launch.sh grid"),
  "install.sh": ("Install packages and link the dotfiles", "install.sh --dry-run"),
  "catppuccin-greeter.sh": ("Theme the login screen", "sudo ~/catppuccin-greeter.sh"),
- "greeter.sh": ("Theme the login screen", "sudo ~/dotfiles/scripts/greeter.sh"), "deskhelp": ("This help system", "deskhelp search volume")}
+ "greeter.sh": ("Theme the login screen", "sudo ~/dotfiles/scripts/greeter.sh"), "deskhelp": ("This help system", "deskhelp search volume"),
+ "showcase": ("Automated desktop tour for screen recording", "showcase --only bars,themes")}
 
 def scripts():
     files = [p for p in (HOME / ".local/bin").glob("*") if not p.is_symlink() or "dotfiles" in str(p.resolve())]

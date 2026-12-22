@@ -7,7 +7,7 @@ bspc config remove_disabled_monitors true
 bspc config remove_unplugged_monitors true
 connected() { xrandr --query | grep -q "^$1 connected"; }
 if connected $EXT && connected $INT; then
-    xrandr --output $EXT --primary
+    xrandr --query | grep -q "^$EXT connected primary" || xrandr --output $EXT --primary
     bspc monitor $EXT -d 1 2 3 4 5
     bspc monitor $INT -d 6 7 8 9 10
     bspc wm -O $EXT $INT
@@ -31,6 +31,13 @@ bspc config focus_follows_pointer true
 bspc config pointer_modifier mod4
 bspc config pointer_action1 move
 bspc config pointer_action3 resize_corner
+
+# showcase mode (~/.local/bin/showcase): hide the network name, keep focus off the pointer
+unset BAR_SSID
+if [ -e "$XDG_RUNTIME_DIR/showcase" ]; then
+    export BAR_SSID=Wi-Fi
+    bspc config focus_follows_pointer false
+fi
 
 # Dialog-like apps float
 bspc rule -r '*'

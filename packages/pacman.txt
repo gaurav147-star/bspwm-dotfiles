@@ -70,6 +70,7 @@ git
 stow
 python
 jq
+xdotool
 graphicsmagick
 curl
 unzip

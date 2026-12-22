@@ -50,6 +50,7 @@ Open the searchable menu with **super + slash**.
 | `super + shift + w` | Switch colour theme | `Press super + shift + w` | ~/.config/sxhkd/sxhkdrc:93 |
 | `super + shift + b` | Choose a Polybar design | `Press super + shift + b` | ~/.config/sxhkd/sxhkdrc:97 |
 | `super + slash` | This help menu | `Press super + slash` | ~/.config/sxhkd/sxhkdrc:101 |
+| `super + shift + o` | Start or stop the desktop showcase | `Press super + shift + o` | ~/.config/sxhkd/sxhkdrc:105 |
 | `super + left drag` | Move a window | `Hold super and left drag` | ~/.config/bspwm/bspwmrc:1 |
 | `super + right drag` | Resize a window | `Hold super and right drag` | ~/.config/bspwm/bspwmrc:1 |
 | `kitty: ctrl+shift+enter` | Split the terminal side by side | `In kitty, press ctrl+shift+enter` | ~/.config/kitty/kitty.conf:46 |
@@ -582,6 +583,7 @@ Menu: super + shift + b
 | `deskhelp` | This help system | `deskhelp search volume` | ~/.local/bin/deskhelp:1 |
 | `lock` | Lock the screen in the theme colour | `~/.local/bin/lock` | ~/.local/bin/lock:1 |
 | `powermenu` | Shortcut to the power menu | `~/.local/bin/powermenu` | ~/.local/bin/powermenu:1 |
+| `showcase` | Automated desktop tour for screen recording | `~/.local/bin/showcase --only bars,themes` | ~/.local/bin/showcase:1 |
 | `catppuccin-greeter.sh` | Theme the login screen | `sudo ~/catppuccin-greeter.sh` | ~/catppuccin-greeter.sh:1 |
 | `install.sh` | Install packages and link the dotfiles | `~/dotfiles/install.sh --dry-run` | ~/dotfiles/install.sh:1 |
 | `greeter.sh` | Theme the login screen | `sudo ~/dotfiles/scripts/greeter.sh` | ~/dotfiles/scripts/greeter.sh:1 |
@@ -626,15 +628,16 @@ Menu: super + shift + b
 | `setting: pointer_modifier` | bspwm setting, value mod4 | `bspc config pointer_modifier mod4` | ~/.config/bspwm/bspwmrc:31 |
 | `setting: pointer_action1` | bspwm setting, value move | `bspc config pointer_action1 move` | ~/.config/bspwm/bspwmrc:32 |
 | `setting: pointer_action3` | bspwm setting, value resize_corner | `bspc config pointer_action3 resize_corner` | ~/.config/bspwm/bspwmrc:33 |
-| `startup: sxhkd` | Started with the desktop | `sxhkd` | ~/.config/bspwm/bspwmrc:48 |
-| `setting: top_padding` | bspwm setting, value 0 | `bspc config top_padding 0` | ~/.config/bspwm/bspwmrc:55 |
-| `setting: bottom_padding` | bspwm setting, value 0 | `bspc config bottom_padding 0` | ~/.config/bspwm/bspwmrc:56 |
-| `startup: polybar` | Started with the desktop | `MONITOR=$m polybar main` | ~/.config/bspwm/bspwmrc:58 |
-| `startup: dunst` | Started with the desktop | `dunst` | ~/.config/bspwm/bspwmrc:62 |
-| `startup: xss-lock` | Started with the desktop | `xss-lock -l -- "$HOME/.local/bin/lock" -n` | ~/.config/bspwm/bspwmrc:63 |
-| `startup: nm-applet` | Started with the desktop | `nm-applet` | ~/.config/bspwm/bspwmrc:64 |
-| `startup: blueman-applet` | Started with the desktop | `blueman-applet` | ~/.config/bspwm/bspwmrc:65 |
-| `startup: xfce4-power-manager` | Started with the desktop | `xfce4-power-manager` | ~/.config/bspwm/bspwmrc:66 |
-| `startup: polkit-gnome-authentication-agent-1` | Started with the desktop | `/usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1` | ~/.config/bspwm/bspwmrc:67 |
-| `startup: clipmenud` | Started with the desktop | `CM_SELECTIONS=clipboard clipmenud` | ~/.config/bspwm/bspwmrc:68 |
-| `startup: picom` | Started with the desktop | `picom` | ~/.config/bspwm/bspwmrc:69 |
+| `setting: focus_follows_pointer` | bspwm setting, value false | `bspc config focus_follows_pointer false` | ~/.config/bspwm/bspwmrc:39 |
+| `startup: sxhkd` | Started with the desktop | `sxhkd` | ~/.config/bspwm/bspwmrc:55 |
+| `setting: top_padding` | bspwm setting, value 0 | `bspc config top_padding 0` | ~/.config/bspwm/bspwmrc:62 |
+| `setting: bottom_padding` | bspwm setting, value 0 | `bspc config bottom_padding 0` | ~/.config/bspwm/bspwmrc:63 |
+| `startup: polybar` | Started with the desktop | `MONITOR=$m polybar main` | ~/.config/bspwm/bspwmrc:65 |
+| `startup: dunst` | Started with the desktop | `dunst` | ~/.config/bspwm/bspwmrc:69 |
+| `startup: xss-lock` | Started with the desktop | `xss-lock -l -- "$HOME/.local/bin/lock" -n` | ~/.config/bspwm/bspwmrc:70 |
+| `startup: nm-applet` | Started with the desktop | `nm-applet` | ~/.config/bspwm/bspwmrc:71 |
+| `startup: blueman-applet` | Started with the desktop | `blueman-applet` | ~/.config/bspwm/bspwmrc:72 |
+| `startup: xfce4-power-manager` | Started with the desktop | `xfce4-power-manager` | ~/.config/bspwm/bspwmrc:73 |
+| `startup: polkit-gnome-authentication-agent-1` | Started with the desktop | `/usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1` | ~/.config/bspwm/bspwmrc:74 |
+| `startup: clipmenud` | Started with the desktop | `CM_SELECTIONS=clipboard clipmenud` | ~/.config/bspwm/bspwmrc:75 |
+| `startup: picom` | Started with the desktop | `picom` | ~/.config/bspwm/bspwmrc:76 |

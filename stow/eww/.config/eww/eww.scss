@@ -20,3 +20,11 @@ scale highlight { background: $mauve; border-radius: 6px; }
 scale slider { background: $text; border-radius: 50%; min-width: 14px; min-height: 14px; margin: -3px 0; }
 progressbar trough { background: $surface; border-radius: 6px; min-height: 8px; min-width: 180px; }
 progressbar progress { background: $mauve; border-radius: 6px; min-height: 8px; }
+
+/* bar popups */
+.title { color: $mauve; font-weight: bold; }
+.cal { background: $crust; border-radius: 8px; padding: 8px; }
+.cal:selected { background: $mauve; color: $crust; border-radius: 6px; }
+.cal.header { color: $text; }
+.cal.button { color: $mauve; padding: 2px 6px; }
+.cal:indeterminate { color: $surface1; }

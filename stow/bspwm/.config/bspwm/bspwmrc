@@ -41,14 +41,14 @@ fi
 
 # Dialog-like apps float
 bspc rule -r '*'
-for app in pavucontrol Pavucontrol Blueman-manager Nm-connection-editor; do
+for app in pavucontrol Pavucontrol Blueman-manager Nm-connection-editor barpop; do
     bspc rule -a "$app" state=floating center=true
 done
 
 # Look
 xrdb -merge "$HOME/.Xresources"
 xsetroot -cursor_name left_ptr
-xset s 300
+[ -e "$XDG_RUNTIME_DIR/caffeine" ] || xset s 300   # "Keep awake" survives a reload
 feh --no-fehbg --bg-fill "$HOME/.local/share/backgrounds/current"
 
 # Startup applications
@@ -68,7 +68,8 @@ done
 
 pgrep -x dunst >/dev/null || dunst &
 pgrep -x xss-lock >/dev/null || xss-lock -l -- "$HOME/.local/bin/lock" -n &
-pgrep -x nm-applet >/dev/null || nm-applet &
+# Wi-Fi and Bluetooth live in the bar, so no tray icons for them
+gsettings set org.blueman.general plugin-list "['!ShowConnected', '!StatusNotifierItem', '!StatusIcon']"
 pgrep -f blueman-applet >/dev/null || blueman-applet &
 pgrep -x xfce4-power-man >/dev/null || xfce4-power-manager &
 pgrep -f polkit-gnome-authentication >/dev/null || /usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1 &

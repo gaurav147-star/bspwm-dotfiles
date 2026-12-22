@@ -75,3 +75,4 @@ graphicsmagick
 curl
 unzip
 xz
+pacman-contrib

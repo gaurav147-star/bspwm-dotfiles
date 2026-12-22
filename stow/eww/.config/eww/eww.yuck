@@ -81,3 +81,65 @@
   :stacking "fg"
   :wm-ignore true
   (dashboard))
+
+;; ---- bar popups ----------------------------------------------------------
+(defpoll audio :interval "1s" :initial '{"sinks":[],"volume":0,"muted":false,"mic":0,"micmuted":false}' `scripts/popups.sh audio`)
+(defpoll sys :interval "2s" :initial '{"temp":"","fan":"","gpu":""}' `scripts/popups.sh system`)
+(defpoll bat :interval "2s" :initial '{"level":0,"state":"","left":"","profile":"","care":false,"awake":false}' `scripts/popups.sh battery`)
+(defpoll bright :interval "1s" :initial 0 `brightnessctl -c backlight -m | awk -F, 'NR==1{print $4+0}'`)
+
+(defwidget popup [title]
+  (box :class "dash" :orientation "v" :space-evenly false :spacing 10
+    (box :space-evenly false
+      (label :class "title" :hexpand true :xalign 0 :text title)
+      (button :class "close" :onclick "scripts/popup.sh close" "✕"))
+    (children)))
+
+(defwidget audiopop []
+  (popup :title "Sound"
+    (slider :name {audio.muted ? "Muted" : "Volume"} :value {audio.volume} :action "volume")
+    (slider :name {audio.micmuted ? "Mic off" : "Mic"} :value {audio.mic} :action "mic")
+    (box :spacing 8
+      (button :class {audio.muted ? "tile on" : "tile"} :onclick "scripts/ctl.sh mute" "Mute speakers")
+      (button :class {audio.micmuted ? "tile on" : "tile"} :onclick "scripts/popups.sh micmute" "Mute mic"))
+    (label :class "sub" :xalign 0 :text "Output")
+    (box :orientation "v" :space-evenly false :spacing 6
+      (for s in {audio.sinks}
+        (button :class {s.on ? "tile on" : "tile"} :onclick "scripts/popups.sh sink ${s.name}"
+          (label :limit-width 38 :text {s.label}))))))
+
+(defwidget brightpop []
+  (popup :title "Brightness"
+    (slider :name "Screen" :value bright :action "bright")
+    (label :class "sub" :xalign 0 :text "Laptop screen only")))
+
+(defwidget systempop []
+  (popup :title "System"
+    (meter :name "CPU" :value {EWW_CPU.avg} :text "${round(EWW_CPU.avg, 0)}%")
+    (meter :name "RAM" :value {EWW_RAM.used_mem_perc} :text "${round(EWW_RAM.used_mem_perc, 0)}%")
+    (meter :name "Disk" :value {EWW_DISK["/"].used_perc} :text "${round(EWW_DISK['/'].used_perc, 0)}%")
+    (label :class "sub" :xalign 0 :text "CPU ${sys.temp}  ·  fan ${sys.fan}")
+    (label :class "sub" :xalign 0 :text "GPU ${sys.gpu}")
+    (button :class "tile" :onclick "scripts/popup.sh close; kitty --class barpop -e btop --force-utf &" "Open btop")))
+
+(defwidget batterypop []
+  (popup :title "Battery"
+    (meter :name "Charge" :value {bat.level} :text "${bat.level}%")
+    (label :class "sub" :xalign 0 :text {bat.left == "" ? bat.state : "${bat.state}, ${bat.left} left"})
+    (box :spacing 8
+      (button :class {bat.profile == "power-saver" ? "tile on" : "tile"} :onclick "scripts/ctl.sh profile power-saver" "Saver")
+      (button :class {bat.profile == "balanced" ? "tile on" : "tile"} :onclick "scripts/ctl.sh profile balanced" "Balanced")
+      (button :class {bat.profile == "performance" ? "tile on" : "tile"} :onclick "scripts/ctl.sh profile performance" "Performance"))
+    (box :spacing 8
+      (button :class {bat.care ? "tile on" : "tile"} :onclick "scripts/popups.sh care" "Limit charge")
+      (button :class {bat.awake ? "tile on" : "tile"} :onclick "scripts/popups.sh awake" "Keep awake"))))
+
+(defwidget calendarpop []
+  (popup :title {day}
+    (calendar :class "cal")))
+
+(defwindow audio :geometry (geometry :x "8px" :y "40px" :width "340px" :anchor "top right") :stacking "fg" :wm-ignore true (audiopop))
+(defwindow bright :geometry (geometry :x "8px" :y "40px" :width "320px" :anchor "top right") :stacking "fg" :wm-ignore true (brightpop))
+(defwindow system :geometry (geometry :x "8px" :y "40px" :width "320px" :anchor "top right") :stacking "fg" :wm-ignore true (systempop))
+(defwindow battery :geometry (geometry :x "8px" :y "40px" :width "340px" :anchor "top right") :stacking "fg" :wm-ignore true (batterypop))
+(defwindow calendar :geometry (geometry :x "0px" :y "40px" :width "300px" :anchor "top center") :stacking "fg" :wm-ignore true (calendarpop))

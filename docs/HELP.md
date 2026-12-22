@@ -533,7 +533,7 @@ Menu: super + shift + b
 **`islands`** — Separate floating rounded groups (current)
 
 ```
-Modules  left: launcher, workspaces  |  center: date  |  right: tray, cpu, memory, volume, wifi, battery, power
+Modules  left: launcher, workspaces, media  |  center: date  |  right: tray, status, cpu, memory, wifi, bluetooth, brightness, volume, battery, power
 Menu: super + shift + b
 ```
 
@@ -571,13 +571,19 @@ Menu: super + shift + b
 | Name | What it does | Example | Source |
 |---|---|---|---|
 | `ctl.sh` | Data and actions for the dashboard | `~/.config/eww/scripts/ctl.sh status` | ~/.config/eww/scripts/ctl.sh:1 |
+| `popup.sh` | usage: popup.sh audio\|bright\|system\|battery\|calendar\|close   (opens under the clicked bar) | `~/.config/eww/scripts/popup.sh` | ~/.config/eww/scripts/popup.sh:1 |
+| `popups.sh` | data and actions for the bar popups | `~/.config/eww/scripts/popups.sh` | ~/.config/eww/scripts/popups.sh:1 |
 | `toggle.sh` | Open or close the dashboard | `~/.config/eww/scripts/toggle.sh` | ~/.config/eww/scripts/toggle.sh:1 |
 | `bar.sh` | Switch Polybar design | `~/.config/polybar/bar.sh notch` | ~/.config/polybar/bar.sh:1 |
+| `bluetooth.sh` | usage: bluetooth.sh [toggle]   icon for the bar; exit status 1 means Bluetooth is off | `~/.config/polybar/bluetooth.sh` | ~/.config/polybar/bluetooth.sh:1 |
+| `brightness.sh` | usage: brightness.sh [up\|down]   no argument: print the level whenever it changes (for the bar) | `~/.config/polybar/brightness.sh` | ~/.config/polybar/brightness.sh:1 |
 | `launch.sh` | Try the alternative launcher styles | `~/.config/rofi/launchers/launch.sh grid` | ~/.config/rofi/launchers/launch.sh:1 |
 | `apps.sh` | Launcher for apps, windows and files | `~/.config/rofi/scripts/apps.sh window` | ~/.config/rofi/scripts/apps.sh:1 |
 | `calc.py` | Calculator; Enter on an empty line copies the result | `~/.config/rofi/scripts/calc.py` | ~/.config/rofi/scripts/calc.py:1 |
 | `clipboard.sh` | Clipboard history, or clear it | `~/.config/rofi/scripts/clipboard.sh clear` | ~/.config/rofi/scripts/clipboard.sh:1 |
+| `net.py` | Wi-Fi and Bluetooth menus.  usage: net.py wifi\|bluetooth | `~/.config/rofi/scripts/net.py` | ~/.config/rofi/scripts/net.py:1 |
 | `power.sh` | Lock, suspend, log out, reboot, shut down | `~/.config/rofi/scripts/power.sh` | ~/.config/rofi/scripts/power.sh:1 |
+| `updates.sh` | list pending package updates; the first row runs the upgrade in a terminal | `~/.config/rofi/scripts/updates.sh` | ~/.config/rofi/scripts/updates.sh:1 |
 | `wallpaper.sh` | Wallpaper picker | `~/.config/rofi/scripts/wallpaper.sh` | ~/.config/rofi/scripts/wallpaper.sh:1 |
 | `theme.py` | Theme and wallpaper switcher | `~/.config/theme/theme.py apply nord` | ~/.config/theme/theme.py:1 |
 | `deskhelp` | This help system | `deskhelp search volume` | ~/.local/bin/deskhelp:1 |
@@ -634,9 +640,8 @@ Menu: super + shift + b
 | `startup: polybar` | Started with the desktop | `MONITOR=$m polybar main` | ~/.config/bspwm/bspwmrc:65 |
 | `startup: dunst` | Started with the desktop | `dunst` | ~/.config/bspwm/bspwmrc:69 |
 | `startup: xss-lock` | Started with the desktop | `xss-lock -l -- "$HOME/.local/bin/lock" -n` | ~/.config/bspwm/bspwmrc:70 |
-| `startup: nm-applet` | Started with the desktop | `nm-applet` | ~/.config/bspwm/bspwmrc:71 |
-| `startup: blueman-applet` | Started with the desktop | `blueman-applet` | ~/.config/bspwm/bspwmrc:72 |
-| `startup: xfce4-power-manager` | Started with the desktop | `xfce4-power-manager` | ~/.config/bspwm/bspwmrc:73 |
-| `startup: polkit-gnome-authentication-agent-1` | Started with the desktop | `/usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1` | ~/.config/bspwm/bspwmrc:74 |
-| `startup: clipmenud` | Started with the desktop | `CM_SELECTIONS=clipboard clipmenud` | ~/.config/bspwm/bspwmrc:75 |
-| `startup: picom` | Started with the desktop | `picom` | ~/.config/bspwm/bspwmrc:76 |
+| `startup: blueman-applet` | Started with the desktop | `blueman-applet` | ~/.config/bspwm/bspwmrc:73 |
+| `startup: xfce4-power-manager` | Started with the desktop | `xfce4-power-manager` | ~/.config/bspwm/bspwmrc:74 |
+| `startup: polkit-gnome-authentication-agent-1` | Started with the desktop | `/usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1` | ~/.config/bspwm/bspwmrc:75 |
+| `startup: clipmenud` | Started with the desktop | `CM_SELECTIONS=clipboard clipmenud` | ~/.config/bspwm/bspwmrc:76 |
+| `startup: picom` | Started with the desktop | `picom` | ~/.config/bspwm/bspwmrc:77 |

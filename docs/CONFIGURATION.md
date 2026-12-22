@@ -42,3 +42,28 @@ Wallpapers live in `~/Pictures/Wallpapers` and are not stored here.
 `docs/HELP.md` is generated from the same data: do not edit it. `deskhelp.path` (a systemd user
 unit started by `bspwmrc`) rewrites it when configs or installed packages change.
 To describe a new shortcut, put `#: your text` on the line above it in `sxhkdrc`.
+
+## Bar controls (Islands)
+| Item | Scroll | Left click | Right click |
+|---|---|---|---|
+| launcher | | apps | dashboard |
+| media (while playing) | next / previous | play / pause | |
+| date | | calendar | dashboard |
+| updates (when pending) | | list, with "Update now" | |
+| CPU, memory | | system popup | btop |
+| Wi-Fi | | network menu | edit connections |
+| Bluetooth | | device menu (middle: on / off) | Blueman |
+| brightness (laptop screen) | level | slider | |
+| volume | level | sound popup (middle: mute) | mixer |
+| battery | | charge and power profile | power settings |
+| power | | power menu | |
+
+Icons for a muted mic, Do Not Disturb and "Keep awake" appear only while active; click one to undo it.
+Popups close with the X or by clicking their bar item again.
+
+### Battery charge limit (one-time setup)
+The "Limit charge" button needs write access to the Lenovo conservation switch:
+
+    echo 'z /sys/bus/platform/drivers/ideapad_acpi/VPC2004:00/conservation_mode 0664 root wheel' | sudo tee /etc/tmpfiles.d/battery-care.conf && sudo systemd-tmpfiles --create /etc/tmpfiles.d/battery-care.conf
+
+Undo with `sudo rm /etc/tmpfiles.d/battery-care.conf` and a reboot.

@@ -240,7 +240,8 @@ def make_demo():
     for path, msg in (("README.md", "Start the demo project"), ("src", "Add greeting"), ("app.py", "Add the app"), ("config.toml", "Add settings")):
         sh(*g, "add", path); sh(*g, "commit", "-qm", msg)
     ff = json.loads(re.sub(r"(?m)^\s*//.*$", "", (CFG / "fastfetch/config.jsonc").read_text()))
-    ff["modules"] = [m for m in ff["modules"] if m not in ("title", "separator", "disk")]
+    ff["modules"] = [m for m in ff["modules"] if (m if isinstance(m, str) else m["type"]) not in ("title", "separator", "disk")]
+    ff["logo"] = {"type": "small", "color": {"1": "magenta", "2": "blue", "3": "magenta"}}
     (zsh / "fastfetch.jsonc").write_text(json.dumps(ff))
     bt = (CFG / "btop/btop.conf").read_text()
     for k, v in (("shown_boxes", '"cpu mem"'), ("show_disks", "False")):

@@ -22,7 +22,7 @@ One command switches colours across the bar, menus, terminal, GTK apps, lock scr
 This was built on one laptop with an NVIDIA GPU. Read [Before you install](#before-you-install) first.
 
     sudo pacman -Syu git
-    git clone https://github.com/<user>/dotfiles ~/dotfiles
+    git clone https://github.com/gaurav147-star/bspwm-dotfiles ~/dotfiles
     ~/dotfiles/install.sh --dry-run
     ~/dotfiles/install.sh
 

@@ -1,21 +1,53 @@
 # dotfiles
 
-A themed bspwm desktop for EndeavourOS / Arch Linux (X11), managed with GNU Stow.
-One command switches colours across the bar, menus, terminal, GTK apps, lock screen and more.
+A complete bspwm desktop for EndeavourOS / Arch Linux (X11), managed with GNU Stow: window manager,
+bar, menus, dashboard, terminal, shell, lock and boot screens, with one theme switcher for the colours.
 
-![The ten newest Polybar designs](docs/images/bars.png)
+## What is inside
 
-## Features
+| Part | Tool | What you get |
+|---|---|---|
+| Window manager | bspwm, sxhkd | ten workspaces over one or two monitors, gaps, themed borders, keyboard driven |
+| Bar | Polybar | 17 designs, clickable popups, media, updates and status icons |
+| Menus | Rofi | launcher for apps, windows and files; Wi-Fi, Bluetooth, clipboard, calculator, wallpaper, power |
+| Dashboard | Eww | control centre, plus popups for sound, brightness, system, battery and calendar |
+| Compositor | picom | blur, rounded corners, shadows, animations |
+| Notifications | dunst | themed, with volume and brightness popups |
+| Terminal | Kitty | splits, tabs, themed colours |
+| Shell | Zsh, Starship | autosuggestions, syntax highlighting, fzf search, zoxide, eza and bat aliases |
+| Terminal tools | btop, cava, fastfetch, ripgrep | themed or preconfigured |
+| Look | GTK, fonts, cursor | Catppuccin GTK, JetBrainsMono Nerd Font, Papirus icons, Bibata cursor |
+| Lock, login, boot | i3lock-color, LightDM, GRUB | blurred wallpaper and theme colours |
+| Extras | own scripts | searchable help, screenshot previews, touchpad gestures, recorded desktop tour |
 
-- **17 Polybar designs**, switched from a menu (`super + shift + b`)
-- **Theme switcher:** Catppuccin, Gruvbox, Nord, Tokyo Night, Rose Pine, or colours taken from your wallpaper
-- **Lock screen:** blurred wallpaper, clock and themed password ring
-- **Login screen and GRUB** matched to the current theme with `boot-look`
-- **Eww dashboard** and Rofi menus for apps, files, clipboard, calculator, wallpaper and power
-- **Popups** for volume and brightness, and screenshot previews with save
-- **Touchpad gestures** for workspaces, launcher, dashboard and fullscreen
-- **picom** blur, rounded corners, shadows and animations
-- **Searchable help** (`super + /`)
+## Themes
+
+`super + shift + w` switches between Catppuccin, Gruvbox, Nord, Tokyo Night, Rose Pine and
+**auto**, which takes its colours from the current wallpaper. `super + w` picks a wallpaper.
+Wallpapers are not stored in the repo; put yours in `~/Pictures/Wallpapers`.
+
+## Polybar designs
+
+Switch with `super + shift + b`.
+
+**islands, minimal, powerline, notch, candy, meters, classic**
+
+![Seven original bar designs](docs/images/bars-original.png)
+
+**dock, underline, blocks, capsules, slant, outline, zen, terminal, roman, lines**
+
+![Ten newer bar designs](docs/images/bars.png)
+
+## Scripts
+
+| Command | Does |
+|---|---|
+| `deskhelp` (`super + /`) | searches every shortcut, command and setting, read from the live configs |
+| `theme.py` | applies a theme or opens the theme menu |
+| `lock` | lock screen with clock |
+| `boot-look` | themes the login screen and GRUB; `--undo` restores |
+| `osd`, `shot` | volume/brightness popups; screenshot to clipboard with a save option |
+| `showcase` (`super + shift + o`) | self-running desktop tour for screen recording |
 
 ## Install
 

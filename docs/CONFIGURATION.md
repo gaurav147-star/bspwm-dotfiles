@@ -20,7 +20,8 @@
 - `polybar/config.ini`: network `wlan0`, battery `BAT1`, adapter `ACAD`.
 
 ## Themes
-`~/.config/theme/theme.py apply <catppuccin|gruvbox|nord|tokyonight|rosepine>`
+`~/.config/theme/theme.py apply <catppuccin|gruvbox|nord|tokyonight|rosepine|auto>`
+(`auto` takes the colours from the current wallpaper and follows it when you pick another with `super + w`)
 
 Generated on each switch, not in the repo: `theme/colors.sh`, `theme/fzf.sh`, `theme/state.json`,
 `polybar/colors.ini`, `rofi/colors.rasi`, `eww/colors.scss`, `kitty/theme.conf`,

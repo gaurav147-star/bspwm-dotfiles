@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Theme and wallpaper switcher.  theme.py [menu | wallpaper | apply NAME]
+"apply auto" takes the colours from the wallpaper and follows it when you change it.
 Files in templates/ are Catppuccin Mocha; other themes are made by swapping colours.
 Edit a template (not the generated file) to keep a change."""
-import json, re, shutil, subprocess, sys
+import colorsys, json, re, shutil, subprocess, sys
 from pathlib import Path
 
 HOME = Path.home(); CFG = HOME / ".config"; ME = CFG / "theme"; TPL = ME / "templates"
@@ -46,6 +47,51 @@ def state():
 
 def save(s): put(ME / "state.json", json.dumps(s, indent=1))
 
+AUTO = "Auto (from wallpaper)"
+PALETTES["auto"] = (AUTO, state().get("auto") or PALETTES["catppuccin"][1])   # last generated colours
+
+def luminance(c):
+    r, g, b = (v / 12.92 if v <= 0.04045 else ((v + 0.055) / 1.055) ** 2.4 for v in (x / 255 for x in rgb(c)))
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+
+def contrast(a, b):
+    hi, lo = sorted((luminance(a), luminance(b)), reverse=True)
+    return (hi + 0.05) / (lo + 0.05)
+
+def hsl(h, s, l):
+    return "#" + "".join(f"{round(v * 255):02x}" for v in colorsys.hls_to_rgb(h % 1, l, s))
+
+def readable(h, s, l, bg, ratio):
+    """Lighten until the colour stands out enough from the background."""
+    while contrast(hsl(h, s, l), bg) < ratio and l < 0.95: l += 0.02
+    return hsl(h, s, l)
+
+def from_image(path):
+    """A dark palette tinted by the picture. Red, green, etc. keep their meaning."""
+    ppm = subprocess.run(["gm", "convert", "-", "-resize", "160x160", "-depth", "8", "ppm:-"],
+                         input=Path(path).read_bytes(), capture_output=True, check=True).stdout
+    head = re.match(rb"P6\s+(?:#[^\n]*\n\s*)*\d+\s+\d+\s+255\s", ppm)
+    px = ppm[head.end():]
+    area, vivid, total = [0.0] * 36, [0.0] * 36, 0.0
+    for i in range(0, len(px) - 2, 3):
+        r, g, b = (v / 255 for v in px[i:i+3])
+        chroma = max(r, g, b) - min(r, g, b)
+        k = int(colorsys.rgb_to_hls(r, g, b)[0] * 36) % 36
+        area[k] += chroma; vivid[k] += chroma ** 3; total += chroma
+    peak = lambda w: max(range(36), key=lambda k: w[k-1] + 2 * w[k] + w[(k+1) % 36]) / 36 + 1 / 72
+    main, hue = peak(area), peak(vivid)                       # most common colour, most striking colour
+    tint = min(1.0, total / (len(px) / 3) / 0.12)             # near 0 for black-and-white pictures
+    p = {r: hsl(main, s * tint, l) for r, s, l in (
+        ("base", .22, .11), ("mantle", .22, .085), ("crust", .22, .065), ("surface0", .18, .18),
+        ("surface1", .16, .25), ("surface2", .14, .33), ("overlay", .12, .47))}
+    bg = p["base"]
+    p["text"] = readable(main, .30 * tint, .88, bg, 11)
+    p["sub"] = readable(main, .18 * tint, .70, bg, 6)
+    p["accent"] = readable(hue, .70 * tint, .70, bg, 6.5)
+    for role, h in (("red", 350), ("yellow", 40), ("green", 110), ("teal", 172), ("blue", 217), ("pink", 318)):
+        p[role] = readable(h / 360, .25 + .40 * tint, .72, bg, 6)
+    return {r: p[r] for r in ROLES}
+
 def rofi(prompt, rows, extra=()):
     r = subprocess.run(["rofi", "-dmenu", "-i", "-no-custom", "-p", prompt, *extra],
                        input="\n".join(rows), capture_output=True, text=True)
@@ -79,7 +125,14 @@ def gtk(name, p):
 def apply(name):
     title, p = PALETTES[name]; s = state()
     if CURRENT.exists(): s["walls"][s["theme"]] = str(CURRENT.resolve())
-    make_walls(name, p)
+    if name == "auto":   # colours of whatever wallpaper is showing
+        wall = CURRENT.resolve() if CURRENT.exists() else WALLS / "catppuccin/catppuccin-accent.png"
+        try: p = from_image(wall)
+        except (OSError, subprocess.CalledProcessError, AttributeError):
+            run("notify-send", "Theme", f"Could not read colours from {wall.name}"); return
+        s["auto"] = p; s["walls"]["auto"] = str(wall)
+    else:
+        make_walls(name, p)
     n = {k: v.lstrip("#") for k, v in p.items()}
 
     put(ME / "colors.sh", f'BORDER_FOCUS="{p["accent"]}"\nBORDER_NORMAL="{p["surface1"]}"\nLOCK="{n["base"]}"\n')
@@ -112,8 +165,10 @@ def apply(name):
     gtk(name, p)
 
     s["theme"] = name
-    wall = Path(s["walls"].get(name) or WALLS / name / f"{name}-accent.png")
-    set_wall(wall if wall.exists() else WALLS / name / f"{name}-accent.png")
+    if name != "auto":
+        wall = Path(s["walls"].get(name) or WALLS / name / f"{name}-accent.png")
+        wall = wall if wall.exists() else WALLS / name / f"{name}-accent.png"
+    set_wall(wall)
     save(s)
 
     run("bspc", "config", "focused_border_color", p["accent"])
@@ -128,18 +183,22 @@ def apply(name):
 def menu():
     cur = state()["theme"]
     rows = [f"{t}{'  (current)' if k == cur else ''}" for k, (t, _) in PALETTES.items()]
-    choice = rofi("Theme", rows, ["-format", "i", "-theme-str", "window { width: 380px; } listview { lines: 5; }"])
+    choice = rofi("Theme", rows, ["-format", "i", "-theme-str", "window { width: 380px; } listview { lines: 6; }"])
     if choice: apply(list(PALETTES)[int(choice)])
 
 def wallpaper():
     s = state(); ext = {".png", ".jpg", ".jpeg", ".webp"}
-    files = [f for d in (WALLS / s["theme"], WALLS) if d.is_dir() for f in sorted(d.iterdir()) if f.suffix.lower() in ext]
+    if s["theme"] == "auto":   # any picture can be the source, so list them all
+        files = sorted((f for f in WALLS.rglob("*") if f.suffix.lower() in ext), key=lambda f: (f.parent != WALLS, str(f)))
+    else:
+        files = [f for d in (WALLS / s["theme"], WALLS) if d.is_dir() for f in sorted(d.iterdir()) if f.suffix.lower() in ext]
     rows = [f"{f.name}\0icon\x1f{f}" for f in files]
     choice = rofi("Wallpaper", rows, ["-show-icons", "-format", "i", "-theme-str",
         "window { width: 900px; } listview { columns: 3; lines: 2; fixed-columns: true; } "
         "element { orientation: vertical; } element-icon { size: 150px; } element-text { horizontal-align: 0.5; }"])
     if choice:
         set_wall(files[int(choice)]); s["walls"][s["theme"]] = str(files[int(choice)]); save(s)
+        if s["theme"] == "auto": apply("auto")
 
 if __name__ == "__main__":
     cmd = sys.argv[1] if len(sys.argv) > 1 else "menu"

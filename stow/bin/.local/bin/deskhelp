@@ -197,7 +197,12 @@ def themes():
 BARS = {"islands": "Separate floating rounded groups", "minimal": "Thin flat strip with centred workspaces",
  "powerline": "Full-width bar with angled coloured segments", "notch": "Centred tab hanging from the top edge",
  "candy": "Each item in its own brightly coloured pill", "meters": "Outlined floating bar with level gauges",
- "classic": "The original simple bar"}
+ "classic": "The original simple bar",
+ "dock": "Rounded dock floating at the bottom", "underline": "Flat bar with a coloured line under each item",
+ "blocks": "Solid colour blocks with dark text", "capsules": "Every item in its own rounded pill",
+ "slant": "Slanted coloured segments", "outline": "Floating bar with an accent border",
+ "zen": "Only workspaces, clock and battery", "terminal": "Plain words and [brackets], no icons",
+ "roman": "Bottom bar with roman numeral workspaces", "lines": "Clock left, line workspaces centred, square chips"}
 
 def bars():
     d = CFG / "polybar"; cur = (d / "current.ini").resolve().stem; res = []

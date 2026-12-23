@@ -19,6 +19,7 @@ def act(cmds, text):
 
 def pill(body, c):
     if not body: return ""
+    if os.environ.get("BAR_PLAIN"): return f" {body} "   # designs without pills
     s = c.get("surface0", "#313244")
     return f"%{{T2}}%{{F{s}}}\ue0b6%{{F-}}%{{T-}}%{{B{s}}} {body} %{{B-}}%{{T2}}%{{F{s}}}\ue0b4%{{F-}}%{{T-}}"
 

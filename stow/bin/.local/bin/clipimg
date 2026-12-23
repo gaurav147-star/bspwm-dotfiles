@@ -1,0 +1,16 @@
+#!/usr/bin/python3
+# Put a PNG on the clipboard, offering only image/png, until something else is copied.
+# (xclip also answers text requests with the image, which left it stuck when clipmenud asked.)
+import sys, gi
+gi.require_version("Gtk", "3.0"); gi.require_version("Gdk", "3.0")
+from gi.repository import Gtk, Gdk
+
+png = open(sys.argv[1], "rb").read()
+clipboard = Gdk.Atom.intern("CLIPBOARD", False)
+win = Gtk.Invisible()
+Gtk.selection_add_target(win, clipboard, Gdk.Atom.intern("image/png", False), 0)
+win.connect("selection-get", lambda w, data, info, time: data.set(data.get_target(), 8, png))
+win.connect("selection-clear-event", lambda *a: Gtk.main_quit())
+if not Gtk.selection_owner_set(win, clipboard, Gdk.CURRENT_TIME):
+    sys.exit("could not take the clipboard")
+Gtk.main()

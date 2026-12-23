@@ -57,17 +57,17 @@ super + {_,shift + }{comma,period}
 
 # screenshots to clipboard (region / full screen)
 Print
-    maim -s | xclip -selection clipboard -t image/png
+    ~/.local/bin/shot region
 super + Print
-    maim | xclip -selection clipboard -t image/png
+    ~/.local/bin/shot full
 
 # volume, brightness, media
 XF86Audio{RaiseVolume,LowerVolume}
-    wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 5%{+,-}
+    ~/.local/bin/osd volume {up,down}
 XF86AudioMute
-    wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle
+    ~/.local/bin/osd volume mute
 XF86MonBrightness{Up,Down}
-    brightnessctl set 5%{+,-}
+    ~/.local/bin/osd brightness {up,down}
 XF86Audio{Play,Next,Prev}
     playerctl {play-pause,next,previous}
 

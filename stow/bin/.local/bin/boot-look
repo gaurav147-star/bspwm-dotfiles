@@ -1,0 +1,84 @@
+#!/bin/sh
+# Match the login screen and GRUB menu to the current theme and wallpaper.
+#   boot-look          build, then install (asks for the sudo password)
+#   boot-look --build  only build into ~/.cache/boot-look
+#   boot-look --undo   put the first saved login and GRUB settings back
+set -e
+bak=/var/backups/boot-look
+if [ "$1" = --undo ]; then
+    exec sudo sh -c "set -e
+        cp $bak/slick-greeter.conf /etc/lightdm/slick-greeter.conf
+        cp $bak/grub.default /etc/default/grub
+        cp $bak/grub.cfg /boot/grub/grub.cfg
+        echo 'Old login screen and GRUB menu restored.'"
+fi
+. "$HOME/.config/theme/colors.sh"
+out="$HOME/.cache/boot-look"; rm -rf "$out"; mkdir -p "$out/grub"
+wall="$HOME/.local/share/backgrounds/current"
+fit() { echo "scale=$1:$2:force_original_aspect_ratio=increase,crop=$1:$2"; }
+ffmpeg -nostdin -v error -i "$wall" -frames:v 1 -vf "$(fit 2560 1440),gblur=sigma=18,eq=brightness=-0.12" -pix_fmt rgb24 "$out/login.png"
+ffmpeg -nostdin -v error -i "$wall" -frames:v 1 -vf "$(fit 1920 1080),gblur=sigma=10,eq=brightness=-0.22" -pix_fmt rgb24 "$out/grub/background.png"
+for s in 20 24 40; do
+    grub-mkfont -s $s -n "rice$s" -o "$out/grub/rice$s.pf2" /usr/share/fonts/TTF/JetBrainsMonoNerdFont-Regular.ttf
+done
+cat > "$out/grub/theme.txt" <<T
+title-text: ""
+desktop-image: "background.png"
+desktop-color: "#$LOCK"
+terminal-font: "rice20 Regular 20"
+
++ label { left = 0; top = 16%; width = 100%; align = "center"; text = "EndeavourOS"; font = "rice40 Regular 40"; color = "#eceff4" }
++ boot_menu {
+  left = 25%; top = 32%; width = 50%; height = 42%
+  item_font = "rice24 Regular 24"; item_color = "#a5b5c0"; selected_item_color = "$BORDER_FOCUS"
+  item_height = 40; item_spacing = 8; item_padding = 8; icon_width = 0; icon_height = 0; scrollbar = false
+}
++ progress_bar { id = "__timeout__"; left = 35%; top = 80%; width = 30%; height = 6; show_text = false
+  fg_color = "$BORDER_FOCUS"; bg_color = "$BORDER_NORMAL"; border_color = "$BORDER_NORMAL" }
++ label { left = 0; top = 84%; width = 100%; align = "center"; text = "Enter: boot    e: edit"; font = "rice20 Regular 20"; color = "#a5b5c0" }
+T
+# grub-mkfont appends the style to the name; make theme.txt use whatever it wrote
+for s in 20 24 40; do
+    name=$(head -c 200 "$out/grub/rice$s.pf2" | tr '\0' '\n' | grep -a -o -m1 "rice$s [A-Za-z ]*$s")
+    sed -i "s/\"rice$s Regular $s\"/\"$name\"/g" "$out/grub/theme.txt"
+done
+gtk=$(sed -n 's/^gtk-theme-name=//p' "$HOME/.config/gtk-3.0/settings.ini")
+cp -rL "$HOME/.local/share/themes/$gtk" "$out/gtk"
+[ "$1" = --build ] && exit 0
+
+cat > "$out/install.sh" <<'I'
+set -e
+out=$1; bg=$2; bak=/var/backups/boot-look
+mkdir -p $bak /usr/share/backgrounds/rice
+for f in /etc/lightdm/slick-greeter.conf /etc/default/grub /boot/grub/grub.cfg; do
+    n=${f##*/}; [ $n = grub ] && n=grub.default
+    [ -e $bak/$n ] || cp $f $bak/$n
+done
+
+# login screen
+install -m644 $out/login.png /usr/share/backgrounds/rice/login.png
+rm -rf /usr/share/themes/rice; cp -r $out/gtk /usr/share/themes/rice; chmod -R a+rX /usr/share/themes/rice
+c=/etc/lightdm/slick-greeter.conf
+for kv in background=/usr/share/backgrounds/rice/login.png theme-name=rice "background-color=#$bg" "font-name=JetBrainsMono Nerd Font 11" clock-format=%H:%M; do
+    k=${kv%%=*}
+    if grep -q "^$k=" $c; then sed -i "s|^$k=.*|$kv|" $c; else echo "$kv" >> $c; fi
+done
+echo "Login screen updated."
+
+# GRUB: build the new menu aside and swap it in only if it checks out
+rm -rf /boot/grub/themes/rice; cp -r $out/grub /boot/grub/themes/rice
+cp /etc/default/grub /etc/default/grub.prev
+sed -i '/^GRUB_THEME=/d' /etc/default/grub
+echo 'GRUB_THEME="/boot/grub/themes/rice/theme.txt"' >> /etc/default/grub
+new=/boot/grub/grub.cfg.new
+fail() { cp /etc/default/grub.prev /etc/default/grub; rm -f $new; echo "GRUB left unchanged: $1"; exit 1; }
+grub-mkconfig -o $new || fail "grub-mkconfig failed"
+grub-script-check $new || fail "new config has errors"
+old_n=$(grep -c '^[[:space:]]*menuentry ' /boot/grub/grub.cfg)
+new_n=$(grep -c '^[[:space:]]*menuentry ' $new)
+[ "$new_n" -ge "$old_n" ] || fail "boot entries would drop from $old_n to $new_n"
+mv $new /boot/grub/grub.cfg
+rm /etc/default/grub.prev
+echo "GRUB updated ($new_n boot entries, was $old_n)."
+I
+exec sudo sh "$out/install.sh" "$out" "$LOCK"

@@ -1,3 +1,40 @@
 #!/bin/sh
+# Lock screen. Extra args (-n from xss-lock) go straight to i3lock.
 . "$HOME/.config/theme/colors.sh"
-exec i3lock -c "$LOCK" "$@"
+
+# plain i3lock: solid colour only
+i3lock --version 2>&1 | grep -q '\.c\.' || exec i3lock -c "$LOCK" "$@"
+
+# blurred, dimmed copy of the wallpaper, rebuilt only when the wallpaper changes
+wall="$HOME/.local/share/backgrounds/current"
+img="${XDG_CACHE_HOME:-$HOME/.cache}/lock.png"
+stamp="$(readlink -f "$wall") $(stat -Lc '%Y %s' "$wall")"
+if [ ! -s "$img" ] || [ "$(cat "$img.stamp" 2>/dev/null)" != "$stamp" ]; then
+    mkdir -p "${img%/*}"
+    ffmpeg -nostdin -v error -y -i "$wall" -frames:v 1 -vf \
+        'scale=2560:1440:force_original_aspect_ratio=increase,crop=2560:1440,gblur=sigma=18,eq=brightness=-0.12' \
+        "$img.tmp.png" && mv "$img.tmp.png" "$img" && echo "$stamp" > "$img.stamp"
+fi
+[ -s "$img" ] && set -- -i "$img" --fill "$@"
+
+accent=${BORDER_FOCUS#\#}
+ring=${BORDER_NORMAL#\#}
+text=eceff4
+red=e06c75
+font='JetBrainsMono Nerd Font'
+
+exec i3lock -c "$LOCK" --screen 0 --clock --indicator --pass-media-keys \
+    --radius 36 --ring-width 6 \
+    --ind-pos='x+w/2:y+h/2+140' \
+    --time-pos='x+w/2:y+h/2-60' --date-pos='x+w/2:y+h/2' \
+    --time-str='%H:%M' --date-str='%A, %d %B' \
+    --time-font="$font" --date-font="$font" --verif-font="$font" --wrong-font="$font" \
+    --time-size=110 --date-size=24 --verif-size=16 --wrong-size=16 \
+    --time-color=${text}ff --date-color=${accent}ff \
+    --inside-color=${LOCK}cc --ring-color=${ring}ff --line-uses-inside \
+    --insidever-color=${LOCK}cc --ringver-color=${accent}ff \
+    --insidewrong-color=${LOCK}cc --ringwrong-color=${red}ff \
+    --keyhl-color=${accent}ff --bshl-color=${red}ff --separator-color=00000000 \
+    --verif-color=${text}ff --wrong-color=${red}ff \
+    --verif-text='...' --wrong-text='wrong' --noinput-text='' --lock-text='' \
+    "$@"

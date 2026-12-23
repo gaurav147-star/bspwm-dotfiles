@@ -1,0 +1,12 @@
+#!/bin/sh
+# Screenshot to clipboard with a preview.  shot region|full
+# Middle-click the notification to keep it in ~/Pictures/Screenshots.
+tmp=$(mktemp "${XDG_RUNTIME_DIR:-/tmp}/shot-XXXXXX.png") || exit 1
+trap 'rm -f "$tmp"' EXIT
+if [ "$1" = region ]; then maim -s "$tmp"; else maim "$tmp"; fi || exit 0   # Esc cancels
+setsid -f "$HOME/.local/bin/clipimg" "$tmp" >/dev/null 2>&1
+if [ "$(dunstify -a shot -t 6000 -i "$tmp" -A default,Save 'Screenshot copied' 'Middle-click to save')" = default ]; then
+    dir="$(xdg-user-dir PICTURES)/Screenshots"
+    out="$dir/$(date +%F_%H-%M-%S).png"
+    mkdir -p "$dir" && cp "$tmp" "$out" && dunstify -a shot -t 3000 -i "$out" 'Saved' "$out"
+fi

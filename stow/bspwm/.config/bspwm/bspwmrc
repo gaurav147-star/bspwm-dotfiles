@@ -80,3 +80,6 @@ pgrep -f polkit-gnome-authentication >/dev/null || /usr/lib/polkit-gnome/polkit-
 pgrep -x clipmenud >/dev/null || CM_SELECTIONS=clipboard clipmenud &
 pgrep -x picom >/dev/null || picom &
 systemctl --user start deskhelp.path 2>/dev/null &   # keeps the help docs current
+
+# touchpad gestures (~/.config/libinput-gestures.conf)
+command -v libinput-gestures >/dev/null && ! pgrep -f '[b]in/libinput-gestures' >/dev/null && libinput-gestures &

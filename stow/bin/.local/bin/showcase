@@ -156,7 +156,7 @@ def s_terminal():
     tone.terminate(); focus(v); key("q", 0.8); focus(t); key("q", 0.8); close_all()
 
 def s_bars():
-    names = ["islands", "minimal", "powerline", "notch", "candy", "meters", "classic"]
+    names = ["islands", "minimal", "powerline", "notch", "candy", "meters", "classic", "dock", "underline", "blocks", "capsules", "slant", "outline", "zen", "terminal", "roman", "lines"]
     desk(1); t = terminal(); typ(t, "clear; ff", 1.0)
     for name in names[1:] + names[:1]:
         card(f"Polybar: {name}", "super + shift + b"); menu("super+shift+b")

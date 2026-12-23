@@ -457,7 +457,6 @@ Runs: playerctl {play-pause,next,previous}
 | `zsh` | A very advanced and programmable command interpreter (shell) for UNIX | `zsh` |  |
 | `zsh-autosuggestions` | Fish-like autosuggestions for zsh | `pacman -Ql zsh-autosuggestions` |  |
 | `zsh-syntax-highlighting` | Fish shell like syntax highlighting for Zsh | `pacman -Ql zsh-syntax-highlighting` |  |
-| `i3lock` | NOT INSTALLED (listed in your dotfiles packages) | `sudo pacman -S i3lock` | ~/dotfiles/packages/pacman.txt:1 |
 | `claude` | Command-line tool in ~/.local/bin | `claude` |  |
 | `codex` | Command-line tool in ~/.local/bin | `codex` |  |
 

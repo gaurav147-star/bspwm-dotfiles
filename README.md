@@ -3,6 +3,20 @@
 A complete bspwm desktop for EndeavourOS / Arch Linux (X11), managed with GNU Stow: window manager,
 bar, menus, dashboard, terminal, shell, lock and boot screens, with one theme switcher for the colours.
 
+## Screenshots
+
+| Terminal tiling | Another theme (Gruvbox) |
+|---|---|
+| ![Terminal tiling](docs/images/terminal.jpg) | ![Another theme (Gruvbox)](docs/images/theme.jpg) |
+
+| Launcher | Dashboard |
+|---|---|
+| ![Launcher](docs/images/launcher.jpg) | ![Dashboard](docs/images/dashboard.jpg) |
+
+| Wallpaper picker | Searchable help |
+|---|---|
+| ![Wallpaper picker](docs/images/wallpapers.jpg) | ![Searchable help](docs/images/help.jpg) |
+
 ## What is inside
 
 | Part | Tool | What you get |

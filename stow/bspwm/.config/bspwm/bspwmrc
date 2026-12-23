@@ -54,6 +54,10 @@ feh --no-fehbg --bg-fill "$HOME/.local/share/backgrounds/current"
 # Startup applications
 pgrep -x sxhkd >/dev/null || sxhkd &
 
+# CPU sensor for the bar (hwmon numbers change between boots)
+for h in /sys/class/hwmon/hwmon*; do
+    [ "$(cat "$h/name")" = k10temp ] && export CPU_TEMP="$h/temp1_input"
+done
 # one bar per monitor, primary first so it gets the tray
 pkill -x polybar
 while pgrep -x polybar >/dev/null; do sleep 0.2; done

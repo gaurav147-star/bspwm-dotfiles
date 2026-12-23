@@ -458,15 +458,16 @@ Runs: playerctl {play-pause,next,previous}
 
 | Name | What it does | Example | Source |
 |---|---|---|---|
-| `catppuccin` | Catppuccin Mocha colour theme (current) | `~/.config/theme/theme.py apply catppuccin` | ~/.config/theme/theme.py:1 |
+| `catppuccin` | Catppuccin Mocha colour theme | `~/.config/theme/theme.py apply catppuccin` | ~/.config/theme/theme.py:1 |
 | `gruvbox` | Gruvbox Dark colour theme | `~/.config/theme/theme.py apply gruvbox` | ~/.config/theme/theme.py:1 |
 | `nord` | Nord colour theme | `~/.config/theme/theme.py apply nord` | ~/.config/theme/theme.py:1 |
 | `tokyonight` | Tokyo Night colour theme | `~/.config/theme/theme.py apply tokyonight` | ~/.config/theme/theme.py:1 |
 | `rosepine` | Rosé Pine colour theme | `~/.config/theme/theme.py apply rosepine` | ~/.config/theme/theme.py:1 |
+| `auto` | Auto (from wallpaper) colour theme (current) | `~/.config/theme/theme.py apply auto` | ~/.config/theme/theme.py:1 |
 
 ### Details
 
-**`catppuccin`** — Catppuccin Mocha colour theme (current)
+**`catppuccin`** — Catppuccin Mocha colour theme
 
 ```
 Accent #cba6f7, background #1e1e2e, text #cdd6f4
@@ -498,6 +499,13 @@ Menu: super + shift + w
 
 ```
 Accent #c4a7e7, background #191724, text #e0def4
+Menu: super + shift + w
+```
+
+**`auto`** — Auto (from wallpaper) colour theme (current)
+
+```
+Accent #ceae97, background #1f1c19, text #e5e0dc
 Menu: super + shift + w
 ```
 
@@ -533,7 +541,7 @@ Menu: super + shift + b
 **`islands`** — Separate floating rounded groups (current)
 
 ```
-Modules  left: launcher, workspaces, media  |  center: date  |  right: tray, status, cpu, memory, wifi, bluetooth, brightness, volume, battery, power
+Modules  left: launcher, workspaces, media  |  center: date  |  right: tray, status, cpu, memory, temperature, wifi, bluetooth, brightness, volume, battery, power
 Menu: super + shift + b
 ```
 
@@ -575,8 +583,8 @@ Menu: super + shift + b
 | `popups.sh` | data and actions for the bar popups | `~/.config/eww/scripts/popups.sh` | ~/.config/eww/scripts/popups.sh:1 |
 | `toggle.sh` | Open or close the dashboard | `~/.config/eww/scripts/toggle.sh` | ~/.config/eww/scripts/toggle.sh:1 |
 | `bar.sh` | Switch Polybar design | `~/.config/polybar/bar.sh notch` | ~/.config/polybar/bar.sh:1 |
-| `bluetooth.sh` | usage: bluetooth.sh [toggle]   icon for the bar; exit status 1 means Bluetooth is off | `~/.config/polybar/bluetooth.sh` | ~/.config/polybar/bluetooth.sh:1 |
-| `brightness.sh` | usage: brightness.sh [up\|down]   no argument: print the level whenever it changes (for the bar) | `~/.config/polybar/brightness.sh` | ~/.config/polybar/brightness.sh:1 |
+| `bluetooth.sh` | usage: bluetooth.sh [toggle]   icon for the bar: grey = off, plain = on, blue = connected | `~/.config/polybar/bluetooth.sh` | ~/.config/polybar/bluetooth.sh:1 |
+| `brightness.sh` | usage: brightness.sh up\|down   (the bar shows the level with its own backlight module) | `~/.config/polybar/brightness.sh` | ~/.config/polybar/brightness.sh:1 |
 | `launch.sh` | Try the alternative launcher styles | `~/.config/rofi/launchers/launch.sh grid` | ~/.config/rofi/launchers/launch.sh:1 |
 | `apps.sh` | Launcher for apps, windows and files | `~/.config/rofi/scripts/apps.sh window` | ~/.config/rofi/scripts/apps.sh:1 |
 | `calc.py` | Calculator; Enter on an empty line copies the result | `~/.config/rofi/scripts/calc.py` | ~/.config/rofi/scripts/calc.py:1 |
@@ -635,13 +643,13 @@ Menu: super + shift + b
 | `setting: pointer_action1` | bspwm setting, value move | `bspc config pointer_action1 move` | ~/.config/bspwm/bspwmrc:32 |
 | `setting: pointer_action3` | bspwm setting, value resize_corner | `bspc config pointer_action3 resize_corner` | ~/.config/bspwm/bspwmrc:33 |
 | `startup: sxhkd` | Started with the desktop | `sxhkd` | ~/.config/bspwm/bspwmrc:55 |
-| `setting: top_padding` | bspwm setting, value 0 | `bspc config top_padding 0` | ~/.config/bspwm/bspwmrc:62 |
-| `setting: bottom_padding` | bspwm setting, value 0 | `bspc config bottom_padding 0` | ~/.config/bspwm/bspwmrc:63 |
-| `startup: polybar` | Started with the desktop | `MONITOR=$m polybar main` | ~/.config/bspwm/bspwmrc:65 |
-| `startup: dunst` | Started with the desktop | `dunst` | ~/.config/bspwm/bspwmrc:69 |
-| `startup: xss-lock` | Started with the desktop | `xss-lock -l -- "$HOME/.local/bin/lock" -n` | ~/.config/bspwm/bspwmrc:70 |
-| `startup: blueman-applet` | Started with the desktop | `blueman-applet` | ~/.config/bspwm/bspwmrc:73 |
-| `startup: xfce4-power-manager` | Started with the desktop | `xfce4-power-manager` | ~/.config/bspwm/bspwmrc:74 |
-| `startup: polkit-gnome-authentication-agent-1` | Started with the desktop | `/usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1` | ~/.config/bspwm/bspwmrc:75 |
-| `startup: clipmenud` | Started with the desktop | `CM_SELECTIONS=clipboard clipmenud` | ~/.config/bspwm/bspwmrc:76 |
-| `startup: picom` | Started with the desktop | `picom` | ~/.config/bspwm/bspwmrc:77 |
+| `setting: top_padding` | bspwm setting, value 0 | `bspc config top_padding 0` | ~/.config/bspwm/bspwmrc:66 |
+| `setting: bottom_padding` | bspwm setting, value 0 | `bspc config bottom_padding 0` | ~/.config/bspwm/bspwmrc:67 |
+| `startup: polybar` | Started with the desktop | `MONITOR=$m polybar main` | ~/.config/bspwm/bspwmrc:69 |
+| `startup: dunst` | Started with the desktop | `dunst` | ~/.config/bspwm/bspwmrc:73 |
+| `startup: xss-lock` | Started with the desktop | `xss-lock -l -- "$HOME/.local/bin/lock" -n` | ~/.config/bspwm/bspwmrc:74 |
+| `startup: blueman-applet` | Started with the desktop | `blueman-applet` | ~/.config/bspwm/bspwmrc:77 |
+| `startup: xfce4-power-manager` | Started with the desktop | `xfce4-power-manager` | ~/.config/bspwm/bspwmrc:78 |
+| `startup: polkit-gnome-authentication-agent-1` | Started with the desktop | `/usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1` | ~/.config/bspwm/bspwmrc:79 |
+| `startup: clipmenud` | Started with the desktop | `CM_SELECTIONS=clipboard clipmenud` | ~/.config/bspwm/bspwmrc:80 |
+| `startup: picom` | Started with the desktop | `picom` | ~/.config/bspwm/bspwmrc:81 |

@@ -44,6 +44,24 @@ Wallpapers live in `~/Pictures/Wallpapers` and are not stored here.
 unit started by `bspwmrc`) rewrites it when configs or installed packages change.
 To describe a new shortcut, put `#: your text` on the line above it in `sxhkdrc`.
 
+## Bar icon states
+Glyphs, animations and warning colours live in `polybar/icons.ini`; designs inherit them.
+
+| Item | States |
+|---|---|
+| battery | 10 levels; animates while charging; yellow then red when low, blinking below 15% |
+| volume | quiet, medium, loud; grey crossed icon when muted |
+| Wi-Fi | signal strength (yellow or red when weak); red icon when offline |
+| Bluetooth | grey off, plain on, blue connected |
+| brightness | 3 levels |
+| CPU, memory | gauge and pie fill with use; red from 80% / 85% |
+| temperature | thermometer fills; red from 85 °C |
+| media | moving bars while playing, pause sign when paused |
+| updates | blue, yellow from 50 |
+
+The candy design keeps dark icons on its coloured pills (CPU and memory get a red underline);
+meters and minimal show warnings on their gauges or text.
+
 ## Bar controls (Islands)
 | Item | Scroll | Left click | Right click |
 |---|---|---|---|
@@ -51,7 +69,7 @@ To describe a new shortcut, put `#: your text` on the line above it in `sxhkdrc`
 | media (while playing) | next / previous | play / pause | |
 | date | | calendar | dashboard |
 | updates (when pending) | | list, with "Update now" | |
-| CPU, memory | | system popup | btop |
+| CPU, memory, temperature | | system popup | btop |
 | Wi-Fi | | network menu | edit connections |
 | Bluetooth | | device menu (middle: on / off) | Blueman |
 | brightness (laptop screen) | level | slider | |

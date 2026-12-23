@@ -22,16 +22,26 @@ def pill(body, c):
     s = c.get("surface0", "#313244")
     return f"%{{T2}}%{{F{s}}}\ue0b6%{{F-}}%{{T-}}%{{B{s}}} {body} %{{B-}}%{{T2}}%{{F{s}}}\ue0b4%{{F-}}%{{T-}}"
 
+FRAMES = ("▂▅▃", "▅▃▇", "▃▇▅", "▇▂▄")   # little equaliser, moves only while playing
+track, asked, frame, playing = [], 0, 0, False
+
 def media(c):
+    global track, asked, frame, playing
+    playing = False
     if (RUN / "showcase").exists(): return ""          # never put a track title in a recording
-    info = out("playerctl", "metadata", "--format", "{{status}}\t{{artist}}\t{{title}}").split("\t")
+    if time.time() - asked >= 1.5:                     # animation frames reuse the last answer
+        asked = time.time()
+        track = out("playerctl", "metadata", "--format", "{{status}}\t{{artist}}\t{{title}}").split("\t")
+    info = track
     if len(info) != 3 or info[0] not in ("Playing", "Paused"): return ""
     name = " - ".join(x for x in info[1:] if x)
     name = name.replace("%{", "% {").replace("\n", " ")   # a title must not become a bar command
     name = name[:32] + "…" if len(name) > 33 else name
-    icon = "󰏤" if info[0] == "Playing" else "󰐊"
+    playing = info[0] == "Playing"
+    frame += 1
+    icon = FRAMES[frame % len(FRAMES)] if playing else "󰏤"
     body = act([(1, "playerctl play-pause"), (4, "playerctl next"), (5, "playerctl previous")],
-               f"%{{F{c.get('accent', '#cba6f7')}}}%{{T3}}{icon}%{{T-}}%{{F-}} {name or 'Media'}")
+               f"%{{F{c.get('accent', '#cba6f7')}}}" + (icon if playing else f"%{{T3}}{icon}%{{T-}}") + f"%{{F-}} {name or 'Media'}")
     return "  " + pill(body, c)
 
 updates, checked = 0, 0
@@ -49,7 +59,7 @@ def status(c):
     if (RUN / "caffeine").exists():
         parts.append(act([(1, "~/.config/eww/scripts/popups.sh awake")], col("teal", "󰅶")))
     if updates:
-        parts.append(act([(1, "~/.config/rofi/scripts/updates.sh")], col("blue", "󰚰") + f" {updates}"))
+        parts.append(act([(1, "~/.config/rofi/scripts/updates.sh")], col("yellow" if updates >= 50 else "blue", "󰚰") + f" {updates}"))
     body = "  ".join(parts)
     return pill(body, c) + "  " if body else ""
 
@@ -62,4 +72,4 @@ if __name__ == "__main__":
             if line != last: print(line, flush=True); last = line
             elif os.getppid() == 1: break
         except BrokenPipeError: break
-        time.sleep(1.5)
+        time.sleep(0.4 if fn is media and playing else 1.5)

@@ -6,7 +6,6 @@ rofi
 dunst
 picom
 feh
-i3lock
 xss-lock
 # X11
 xorg-server
@@ -76,3 +75,9 @@ curl
 unzip
 xz
 pacman-contrib
+
+# lock screen background, clipboard helper, login and GRUB theming
+ffmpeg
+gtk3
+python-gobject
+xdg-user-dirs

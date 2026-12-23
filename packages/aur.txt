@@ -1,2 +1,4 @@
 eww
 google-chrome
+i3lock-color
+libinput-gestures

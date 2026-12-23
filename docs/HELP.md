@@ -35,11 +35,11 @@ Open the searchable menu with **super + slash**.
 | `super + {_,shift + }{1-9,0}` | Go to a workspace (with shift: send the window there) | `Press super + 1` | ~/.config/sxhkd/sxhkdrc:49 |
 | `super + Tab` | Previous workspace | `Press super + Tab` | ~/.config/sxhkd/sxhkdrc:51 |
 | `super + {_,shift + }{comma,period}` | Focus a monitor (with shift: send the window) | `Press super + comma` | ~/.config/sxhkd/sxhkdrc:55 |
-| `Print` | Screenshot a region to the clipboard | `Press Print` | ~/.config/sxhkd/sxhkdrc:59 |
-| `super + Print` | Screenshot all screens to the clipboard | `Press super + Print` | ~/.config/sxhkd/sxhkdrc:61 |
-| `XF86Audio{RaiseVolume,LowerVolume}` | Volume up or down | `Press XF86AudioRaiseVolume` | ~/.config/sxhkd/sxhkdrc:65 |
-| `XF86AudioMute` | Mute | `Press XF86AudioMute` | ~/.config/sxhkd/sxhkdrc:67 |
-| `XF86MonBrightness{Up,Down}` | Brightness up or down | `Press XF86MonBrightnessUp` | ~/.config/sxhkd/sxhkdrc:69 |
+| `Print` | Screenshots to clipboard (region / full screen): ~/.local/bin/shot region | `Press Print` | ~/.config/sxhkd/sxhkdrc:59 |
+| `super + Print` | Screenshots to clipboard (region / full screen): ~/.local/bin/shot full | `Press super + Print` | ~/.config/sxhkd/sxhkdrc:61 |
+| `XF86Audio{RaiseVolume,LowerVolume}` | Volume, brightness, media: ~/.local/bin/osd volume {up,down} | `Press XF86AudioRaiseVolume` | ~/.config/sxhkd/sxhkdrc:65 |
+| `XF86AudioMute` | Volume, brightness, media: ~/.local/bin/osd volume mute | `Press XF86AudioMute` | ~/.config/sxhkd/sxhkdrc:67 |
+| `XF86MonBrightness{Up,Down}` | Volume, brightness, media: ~/.local/bin/osd brightness {up,down} | `Press XF86MonBrightnessUp` | ~/.config/sxhkd/sxhkdrc:69 |
 | `XF86Audio{Play,Next,Prev}` | Media play, next, previous | `Press XF86AudioPlay` | ~/.config/sxhkd/sxhkdrc:71 |
 | `super + shift + p` | Compositor effects on or off | `Press super + shift + p` | ~/.config/sxhkd/sxhkdrc:75 |
 | `super + a` | Dashboard / control centre | `Press super + a` | ~/.config/sxhkd/sxhkdrc:79 |
@@ -145,20 +145,20 @@ Runs: bspc {monitor -f,node -m} {prev,next}
   super + shift + period  →  bspc node -m next
 ```
 
-**`XF86Audio{RaiseVolume,LowerVolume}`** — Volume up or down
+**`XF86Audio{RaiseVolume,LowerVolume}`** — Volume, brightness, media: ~/.local/bin/osd volume {up,down}
 
 ```
-Runs: wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 5%{+,-}
-  XF86AudioRaiseVolume  →  wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 5%+
-  XF86AudioLowerVolume  →  wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 5%-
+Runs: ~/.local/bin/osd volume {up,down}
+  XF86AudioRaiseVolume  →  ~/.local/bin/osd volume up
+  XF86AudioLowerVolume  →  ~/.local/bin/osd volume down
 ```
 
-**`XF86MonBrightness{Up,Down}`** — Brightness up or down
+**`XF86MonBrightness{Up,Down}`** — Volume, brightness, media: ~/.local/bin/osd brightness {up,down}
 
 ```
-Runs: brightnessctl set 5%{+,-}
-  XF86MonBrightnessUp  →  brightnessctl set 5%+
-  XF86MonBrightnessDown  →  brightnessctl set 5%-
+Runs: ~/.local/bin/osd brightness {up,down}
+  XF86MonBrightnessUp  →  ~/.local/bin/osd brightness up
+  XF86MonBrightnessDown  →  ~/.local/bin/osd brightness down
 ```
 
 **`XF86Audio{Play,Next,Prev}`** — Media play, next, previous
@@ -213,6 +213,7 @@ Runs: playerctl {play-pause,next,previous}
 | `bash-completion` | Programmable completion for the bash shell | `pacman -Ql bash-completion` |  |
 | `bat` | Cat clone with syntax highlighting and git integration | `bat ~/.zshrc` |  |
 | `bind` | A complete, highly portable implementation of the DNS protocol | `pacman -Ql bind` |  |
+| `blender` | A fully integrated 3D graphics creation suite | `blender` |  |
 | `blueman` | GTK+ Bluetooth Manager | `pacman -Ql blueman` |  |
 | `bluez` | Daemons for the bluetooth protocol stack | `pacman -Ql bluez` |  |
 | `bluez-utils` | Development and debugging utilities for the bluetooth protocol stack | `bluetoothctl devices` |  |
@@ -222,6 +223,7 @@ Runs: playerctl {play-pause,next,previous}
 | `btrfs-progs` | Btrfs filesystem utilities | `pacman -Ql btrfs-progs` |  |
 | `cantarell-fonts` | Humanist sans serif font | `pacman -Ql cantarell-fonts` |  |
 | `cava` | Console-based Audio Visualizer with support for multiple backends | `cava` |  |
+| `claude-desktop` | Official Claude AI desktop app from Anthropic — Chat, Cowork, and Claude Code | `claude-desktop` |  |
 | `clipmenu` | Clipboard management using dmenu | `clipmenu` |  |
 | `cryptsetup` | Userspace setup tool for transparent encryption of block devices using dm-crypt | `cryptsetup` |  |
 | `device-mapper` | Device mapper userspace library and tools | `pacman -Ql device-mapper` |  |
@@ -230,6 +232,9 @@ Runs: playerctl {play-pause,next,previous}
 | `dmidecode` | Desktop Management Interface table related utilities | `dmidecode` |  |
 | `dmraid` | Device mapper RAID interface | `dmraid` |  |
 | `dnsmasq` | Lightweight, easy to configure DNS forwarder and DHCP server | `dnsmasq` |  |
+| `docker` | Pack, ship and run any application as a lightweight container | `docker` |  |
+| `docker-buildx` | Docker CLI plugin for extended build capabilities with BuildKit | `pacman -Ql docker-buildx` |  |
+| `docker-compose` | Fast, isolated development environments using Docker | `docker-compose` |  |
 | `dosfstools` | DOS filesystem utilities | `pacman -Ql dosfstools` |  |
 | `downgrade` | Bash script for downgrading one or more packages to a version in your cache or the A.L.A. | `downgrade` |  |
 | `dracut` | An event driven initramfs infrastructure | `dracut` |  |
@@ -288,7 +293,7 @@ Runs: playerctl {play-pause,next,previous}
 | `hdparm` | A shell utility for manipulating Linux IDE drive/driver parameters | `hdparm` |  |
 | `hwdetect` | Hardware detection script with loading modules and mkinitcpio.conf | `hwdetect` |  |
 | `hwinfo` | Hardware detection tool from openSUSE | `hwinfo` |  |
-| `i3lock` | Improved screenlocker based upon XCB and PAM | `i3lock` |  |
+| `i3lock-color` | The world's most popular non-default computer lockscreen. | `pacman -Ql i3lock-color` |  |
 | `inetutils` | A collection of common network programs | `pacman -Ql inetutils` |  |
 | `inxi` | Full featured CLI system information tool | `inxi` |  |
 | `iptables` | Linux kernel packet control tool (using nft interface) | `iptables` |  |
@@ -299,6 +304,7 @@ Runs: playerctl {play-pause,next,previous}
 | `less` | A terminal based program for viewing text files | `less` |  |
 | `libdvdcss` | Portable abstraction library for DVD decryption | `pacman -Ql libdvdcss` |  |
 | `libgsf` | Extensible I/O abstraction library for dealing with structured file formats | `pacman -Ql libgsf` |  |
+| `libinput-gestures` | Actions gestures on your touchpad using libinput | `libinput-gestures` |  |
 | `libopenraw` | Library for decoding RAW files | `pacman -Ql libopenraw` |  |
 | `libva-nvidia-driver` | VA-API implementation that uses NVDEC as a backend | `pacman -Ql libva-nvidia-driver` |  |
 | `libxnvctrl` | NVIDIA NV-CONTROL X extension | `pacman -Ql libxnvctrl` |  |
@@ -451,6 +457,7 @@ Runs: playerctl {play-pause,next,previous}
 | `zsh` | A very advanced and programmable command interpreter (shell) for UNIX | `zsh` |  |
 | `zsh-autosuggestions` | Fish-like autosuggestions for zsh | `pacman -Ql zsh-autosuggestions` |  |
 | `zsh-syntax-highlighting` | Fish shell like syntax highlighting for Zsh | `pacman -Ql zsh-syntax-highlighting` |  |
+| `i3lock` | NOT INSTALLED (listed in your dotfiles packages) | `sudo pacman -S i3lock` | ~/dotfiles/packages/pacman.txt:1 |
 | `claude` | Command-line tool in ~/.local/bin | `claude` |  |
 | `codex` | Command-line tool in ~/.local/bin | `codex` |  |
 
@@ -505,7 +512,7 @@ Menu: super + shift + w
 **`auto`** — Auto (from wallpaper) colour theme (current)
 
 ```
-Accent #ceae97, background #1f1c19, text #e5e0dc
+Accent #e8cd7d, background #161d22, text #d7e2ea
 Menu: super + shift + w
 ```
 
@@ -514,20 +521,44 @@ Menu: super + shift + w
 
 | Name | What it does | Example | Source |
 |---|---|---|---|
+| `blocks` | Solid colour blocks with dark text | `~/.config/polybar/bar.sh blocks` | ~/.config/polybar/designs/blocks.ini:1 |
 | `candy` | Each item in its own brightly coloured pill | `~/.config/polybar/bar.sh candy` | ~/.config/polybar/designs/candy.ini:1 |
+| `capsules` | Every item in its own rounded pill | `~/.config/polybar/bar.sh capsules` | ~/.config/polybar/designs/capsules.ini:1 |
 | `classic` | The original simple bar | `~/.config/polybar/bar.sh classic` | ~/.config/polybar/designs/classic.ini:1 |
-| `islands` | Separate floating rounded groups (current) | `~/.config/polybar/bar.sh islands` | ~/.config/polybar/designs/islands.ini:1 |
+| `dock` | Rounded dock floating at the bottom | `~/.config/polybar/bar.sh dock` | ~/.config/polybar/designs/dock.ini:1 |
+| `islands` | Separate floating rounded groups | `~/.config/polybar/bar.sh islands` | ~/.config/polybar/designs/islands.ini:1 |
+| `lines` | Clock left, line workspaces centred, square chips | `~/.config/polybar/bar.sh lines` | ~/.config/polybar/designs/lines.ini:1 |
 | `meters` | Outlined floating bar with level gauges | `~/.config/polybar/bar.sh meters` | ~/.config/polybar/designs/meters.ini:1 |
 | `minimal` | Thin flat strip with centred workspaces | `~/.config/polybar/bar.sh minimal` | ~/.config/polybar/designs/minimal.ini:1 |
 | `notch` | Centred tab hanging from the top edge | `~/.config/polybar/bar.sh notch` | ~/.config/polybar/designs/notch.ini:1 |
+| `outline` | Floating bar with an accent border | `~/.config/polybar/bar.sh outline` | ~/.config/polybar/designs/outline.ini:1 |
 | `powerline` | Full-width bar with angled coloured segments | `~/.config/polybar/bar.sh powerline` | ~/.config/polybar/designs/powerline.ini:1 |
+| `roman` | Bottom bar with roman numeral workspaces | `~/.config/polybar/bar.sh roman` | ~/.config/polybar/designs/roman.ini:1 |
+| `slant` | Slanted coloured segments (current) | `~/.config/polybar/bar.sh slant` | ~/.config/polybar/designs/slant.ini:1 |
+| `terminal` | Plain words and [brackets], no icons | `~/.config/polybar/bar.sh terminal` | ~/.config/polybar/designs/terminal.ini:1 |
+| `underline` | Flat bar with a coloured line under each item | `~/.config/polybar/bar.sh underline` | ~/.config/polybar/designs/underline.ini:1 |
+| `zen` | Only workspaces, clock and battery | `~/.config/polybar/bar.sh zen` | ~/.config/polybar/designs/zen.ini:1 |
 
 ### Details
+
+**`blocks`** — Solid colour blocks with dark text
+
+```
+Modules  left: launcher, workspaces, media  |  center: date  |  right: tray, status, cpu, memory, temperature, wifi, bluetooth, brightness, volume, battery, power
+Menu: super + shift + b
+```
 
 **`candy`** — Each item in its own brightly coloured pill
 
 ```
 Modules  left: launcher, workspaces  |  center: date  |  right: tray, cpu, memory, volume, wifi, battery, power
+Menu: super + shift + b
+```
+
+**`capsules`** — Every item in its own rounded pill
+
+```
+Modules  left: open-launcher, launcher, close-launcher, open-workspaces, workspaces, close-workspaces, media  |  center: open-date, date, close-date  |  right: tray, status, open-cpu, cpu, close-cpu, open-memory, memory, close-memory, open-temperature, temperature, close-temperature, open-wifi, wifi, close-wifi, open-bluetooth, bluetooth, close-bluetooth, open-brightness, brightness, close-brightness, open-volume, volume, close-volume, open-battery, battery, close-battery, open-power, power, close-power
 Menu: super + shift + b
 ```
 
@@ -538,10 +569,24 @@ Modules  left: workspaces  |  center: date  |  right: volume, wifi, battery, tra
 Menu: super + shift + b
 ```
 
-**`islands`** — Separate floating rounded groups (current)
+**`dock`** — Rounded dock floating at the bottom
+
+```
+Modules  left: launcher, workspaces  |  center: date  |  right: tray, status, cpu, memory, wifi, bluetooth, volume, battery, power
+Menu: super + shift + b
+```
+
+**`islands`** — Separate floating rounded groups
 
 ```
 Modules  left: launcher, workspaces, media  |  center: date  |  right: tray, status, cpu, memory, temperature, wifi, bluetooth, brightness, volume, battery, power
+Menu: super + shift + b
+```
+
+**`lines`** — Clock left, line workspaces centred, square chips
+
+```
+Modules  left: launcher, date, media  |  center: workspaces  |  right: tray, status, cpu, memory, temperature, wifi, bluetooth, brightness, volume, battery, power
 Menu: super + shift + b
 ```
 
@@ -566,10 +611,52 @@ Modules  left: workspaces  |  center: date  |  right: volume, wifi, battery, tra
 Menu: super + shift + b
 ```
 
+**`outline`** — Floating bar with an accent border
+
+```
+Modules  left: launcher, workspaces, media  |  center: date  |  right: tray, status, cpu, memory, temperature, wifi, bluetooth, brightness, volume, battery, power
+Menu: super + shift + b
+```
+
 **`powerline`** — Full-width bar with angled coloured segments
 
 ```
 Modules  left: launcher, workspaces, title  |  center: -  |  right: tray, cpu, memory, volume, wifi, battery, power, date
+Menu: super + shift + b
+```
+
+**`roman`** — Bottom bar with roman numeral workspaces
+
+```
+Modules  left: launcher, workspaces, media  |  center: date  |  right: tray, status, cpu, memory, temperature, wifi, bluetooth, brightness, volume, battery, power
+Menu: super + shift + b
+```
+
+**`slant`** — Slanted coloured segments (current)
+
+```
+Modules  left: open-launcher, launcher, close-launcher, open-workspaces, workspaces, close-workspaces, media  |  center: open-date, date, close-date  |  right: tray, status, open-cpu, cpu, close-cpu, open-memory, memory, close-memory, open-temperature, temperature, close-temperature, open-wifi, wifi, close-wifi, open-volume, volume, close-volume, open-battery, battery, close-battery, open-power, power, close-power
+Menu: super + shift + b
+```
+
+**`terminal`** — Plain words and [brackets], no icons
+
+```
+Modules  left: launcher, workspaces, media  |  center: date  |  right: tray, status, cpu, memory, temperature, wifi, volume, battery, power
+Menu: super + shift + b
+```
+
+**`underline`** — Flat bar with a coloured line under each item
+
+```
+Modules  left: launcher, workspaces, media  |  center: date  |  right: tray, status, cpu, memory, temperature, wifi, bluetooth, brightness, volume, battery, power
+Menu: super + shift + b
+```
+
+**`zen`** — Only workspaces, clock and battery
+
+```
+Modules  left: workspaces  |  center: date  |  right: status, battery
 Menu: super + shift + b
 ```
 
@@ -593,10 +680,15 @@ Menu: super + shift + b
 | `power.sh` | Lock, suspend, log out, reboot, shut down | `~/.config/rofi/scripts/power.sh` | ~/.config/rofi/scripts/power.sh:1 |
 | `updates.sh` | list pending package updates; the first row runs the upgrade in a terminal | `~/.config/rofi/scripts/updates.sh` | ~/.config/rofi/scripts/updates.sh:1 |
 | `wallpaper.sh` | Wallpaper picker | `~/.config/rofi/scripts/wallpaper.sh` | ~/.config/rofi/scripts/wallpaper.sh:1 |
+| `bar-designs-gen.py` | Script | `~/.config/theme/bar-designs-gen.py` | ~/.config/theme/bar-designs-gen.py:1 |
 | `theme.py` | Theme and wallpaper switcher | `~/.config/theme/theme.py apply nord` | ~/.config/theme/theme.py:1 |
+| `boot-look` | Match the login screen and GRUB menu to the current theme and wallpaper. | `~/.local/bin/boot-look` | ~/.local/bin/boot-look:1 |
+| `clipimg` | Put a PNG on the clipboard, offering only image/png, until something else is copied. | `~/.local/bin/clipimg` | ~/.local/bin/clipimg:1 |
 | `deskhelp` | This help system | `deskhelp search volume` | ~/.local/bin/deskhelp:1 |
 | `lock` | Lock the screen in the theme colour | `~/.local/bin/lock` | ~/.local/bin/lock:1 |
+| `osd` | Volume / brightness keys with a popup:  osd volume up\|down\|mute   osd brightness up\|down | `~/.local/bin/osd` | ~/.local/bin/osd:1 |
 | `powermenu` | Shortcut to the power menu | `~/.local/bin/powermenu` | ~/.local/bin/powermenu:1 |
+| `shot` | Screenshot to clipboard with a preview.  shot region\|full | `~/.local/bin/shot` | ~/.local/bin/shot:1 |
 | `showcase` | Automated desktop tour for screen recording | `~/.local/bin/showcase --only bars,themes` | ~/.local/bin/showcase:1 |
 | `catppuccin-greeter.sh` | Theme the login screen | `sudo ~/catppuccin-greeter.sh` | ~/catppuccin-greeter.sh:1 |
 | `install.sh` | Install packages and link the dotfiles | `~/dotfiles/install.sh --dry-run` | ~/dotfiles/install.sh:1 |
@@ -653,3 +745,4 @@ Menu: super + shift + b
 | `startup: polkit-gnome-authentication-agent-1` | Started with the desktop | `/usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1` | ~/.config/bspwm/bspwmrc:79 |
 | `startup: clipmenud` | Started with the desktop | `CM_SELECTIONS=clipboard clipmenud` | ~/.config/bspwm/bspwmrc:80 |
 | `startup: picom` | Started with the desktop | `picom` | ~/.config/bspwm/bspwmrc:81 |
+| `startup: command` | Started with the desktop | `command -v libinput-gestures >/dev/null && ! pgrep -f '[b]in/libinput-gestures' >/dev/null && libinput-gestures` | ~/.config/bspwm/bspwmrc:85 |
